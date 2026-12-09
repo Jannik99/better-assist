@@ -16,6 +16,9 @@
     "trace",
     "weather"
   ],
+  "categories": [
+    "ai_voice.voice_assistants"
+  ],
   "codeowners": [
     "@Jannik99"
   ],
