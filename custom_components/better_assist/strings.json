@@ -1,0 +1,458 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Model source",
+        "description": "OpenAI-compatible endpoint, for example Ollama, LM Studio, LocalAI, vLLM, OpenRouter or a self-hosted gateway. The model list is read from /models if the server offers it.",
+        "data": {
+          "base_url": "Base URL",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "base_url": "Including /v1, for example {example_url}",
+          "api_key": "Leave empty if the server needs no key."
+        }
+      },
+      "reconfigure": {
+        "title": "Change model source",
+        "data": {
+          "base_url": "Base URL",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "base_url": "Including /v1.",
+          "api_key": "Leave empty if the server needs no key."
+        }
+      },
+      "agent": {
+        "title": "First conversation agent",
+        "description": "More agents can be added later on the integration page.",
+        "data": {
+          "model": "Model",
+          "prompt": "Persona"
+        },
+        "data_description": {
+          "model": "Pick from the list or type the model name.",
+          "prompt": "Who the assistant is and how it talks. Templates are allowed ({{ user_name }}). Rules for tools and privacy are added automatically."
+        }
+      },
+      "privacy": {
+        "title": "Privacy",
+        "description": "The assistant only sees entities that carry one of these labels. Entities without such a label are never available. You can change this any time under Configure.",
+        "data": {
+          "create_labels": "Create the recommended labels for me",
+          "labels_full": "Full access (state and details)",
+          "labels_coarse": "Coarse only (state, no details, no history)",
+          "labels_display": "Display only (as a card)",
+          "labels_never": "Never (wins over everything)"
+        },
+        "data_description": {
+          "create_labels": "Creates “Assistant: full access”, “Assistant: coarse only”, “Assistant: display only” and “Assistant: never”. Then assign these labels under Settings → Entities.",
+          "labels_full": "Labels whose entities may be read in full and controlled.",
+          "labels_coarse": "Labels whose entities show their bare state only.",
+          "labels_display": "Labels whose entities the assistant may only show as cards, without knowing their values.",
+          "labels_never": "Labels that always lock an entity, even if it carries another label."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the server.",
+      "invalid_auth": "The key was refused.",
+      "unknown": "Unexpected error, see the log.",
+      "no_labels": "Choose at least one label for full or coarse access, or let the setup create the labels.",
+      "no_model": "Choose or type a model."
+    },
+    "abort": {
+      "already_configured": "This source is already set up.",
+      "single_instance_allowed": "Better Assist is already set up. Add more agents to the existing entry.",
+      "reconfigure_successful": "The source was changed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Privacy and roles",
+        "description": "Which labels release entities, what each user may do and which tools exist. Entities without one of these labels are never available. People, trackers, zones and calendars can at most be released for display; cameras are always locked.",
+        "data": {
+          "labels_full": "Full access (state and details)",
+          "labels_coarse": "Coarse only (state, no details, no history)",
+          "labels_display": "Display only (as a card, no values for the assistant)",
+          "labels_never": "Never (wins over everything)",
+          "create_labels": "Create missing recommended labels",
+          "role_admin": "Administrators",
+          "role_user": "Normal users",
+          "role_guest": "Guests",
+          "role_no_user": "Requests without a user",
+          "guest_users": "Users treated as guests",
+          "remember_list": "List for \"remember for later\"",
+          "require_exposed": "Also require \"Expose to Assist\"",
+          "tools": "Tools",
+          "show_hidden": "Cards for entities that are not released",
+          "card_types": "Card types the assistant may configure",
+          "card_templates": "Card templates (YAML)",
+          "admin_minutes": "Admin mode duration",
+          "chat_days": "Chat history: days",
+          "chat_conversations": "Chat history: conversations per user",
+          "chat_messages": "Chat history: messages per user",
+          "admin_switch": "Proposing changes only after switching admin mode on",
+          "new_labels": "Labels for new automations and scenes",
+          "confirm_domains": "Always ask first for these domains",
+          "confirm_garage": "Always ask first for garage doors and gates",
+          "confirm_labels": "Always ask first for entities with these labels",
+          "confirm_count": "Ask first from this many entities at once",
+          "confirm_climate": "Ask first when heating above",
+          "activity": "Record activity",
+          "sidebar_title": "Sidebar title",
+          "sidebar_icon": "Sidebar icon",
+          "chat_view": "Chat page",
+          "chat_card": "Own chat card",
+          "dashboard_cards": "Provide dashboard cards"
+        },
+        "data_description": {
+          "labels_full": "Entities may be read in full and controlled.",
+          "labels_coarse": "Entities show their bare state only.",
+          "labels_display": "The assistant knows name, kind and area, never the value. It may only show the entity as a card; the screen shows the values. People and locations (e.g. the car) can only be released this way.",
+          "labels_never": "Always locks an entity.",
+          "create_labels": "Creates the recommended label for every level without one (e.g. “Assistant: display only”).",
+          "role_guest": "Applies to the users below and to read-only users.",
+          "role_no_user": "Voice satellites and automations. Requests without a user are never administrators.",
+          "remember_list": "Only administrators can add to it. Leave empty to turn the tool off.",
+          "require_exposed": "Then an entity needs a label and must be exposed to Assist.",
+          "tools": "Turned-off tools exist for no user and no agent.",
+          "show_hidden": "The assistant may show locked entities as cards in chat. It only learns name and ID; the card shows the values. People and locations need the “Display only” label for that.",
+          "card_types": "Used when the assistant builds its own card. \"*\" is a wildcard, e.g. custom:pebble-*. Never iframe or webpage; no cameras or pictures. Default: common core cards and all installed community cards (custom:*).",
+          "card_templates": "A list of templates: name, description (one sentence: what for) and card (a card configuration with $entity, $entity2 … or $entities as placeholders). The assistant picks one by name and fills in the entities; the usual card checks apply.",
+          "admin_minutes": "How long the admin mode switch stays on. In admin mode, administrators may let the assistant propose changes; every change waits for approval. Reading configuration, traces and logs is always allowed for administrators.",
+          "chat_days": "Chat cards keep the history per user in Home Assistant, the same on every device. Older messages are deleted.",
+          "chat_messages": "The oldest go first. Cards are kept as references only and show the current state when reopened.",
+          "admin_switch": "Off: administrators may always let the assistant propose changes. On: each administrator switches admin mode on in the chat card first (for the minutes below). Reading configuration, traces and logs never needs the switch.",
+          "new_labels": "Automations and scenes the assistant creates get these labels, plus a draft label while they are off.",
+          "confirm_domains": "Locks and alarm panels by default. Actions after reading text from outside (lists, logs) are always confirmed.",
+          "confirm_count": "One action that switches this many entities or more needs a yes first.",
+          "confirm_climate": "A target temperature above this value needs a yes first.",
+          "activity": "Stores per answer which steps ran, how long they took and what they cost. Readable in the chat card; no model reasoning is requested.",
+          "chat_view": "Off: no chat page and no sidebar entry (e.g. if you have your own chat dashboard). Built in, or your own chat card on the chat page. Recommended: Pebble Cards ({pebble_url}). The dashboard card is set separately below.",
+          "chat_card": "Card type for \"own card\", for example custom:my-chat-card. The card gets the documented chat interface of Better Assist.",
+          "dashboard_cards": "Loads the card \"Better Assist bar\" for dashboards. Off: no script is loaded."
+        }
+      }
+    },
+    "error": {
+      "no_labels": "Choose at least one label for full or coarse access, or let the setup create the labels."
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "initiate_flow": {
+        "user": "Add conversation agent",
+        "reconfigure": "Reconfigure conversation agent"
+      },
+      "entry_type": "Conversation agent",
+      "step": {
+        "init": {
+          "title": "Conversation agent",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Persona",
+            "style_chat": "Answer style in the chat",
+            "style_voice": "Answer style for voice",
+            "reset_texts": "Restore the shipped texts",
+            "mode": "Answer format",
+            "room_context": "Room-based context",
+            "max_rounds": "Maximum model requests per message",
+            "history_messages": "Earlier messages sent along",
+            "thinking": "Think first",
+            "thorough_agent": "Thorough agent",
+            "history_hours": "Only from the last hours",
+            "stream": "Stream answers",
+            "timeout": "Timeout"
+          },
+          "data_description": {
+            "prompt": "Who the assistant is and how it talks. Can be a template ({{ user_name }}). Rules for tools and privacy are added automatically.",
+            "style_chat": "How answers look on a screen: length, Markdown, cards. Shipped in English; translate or change it as you like. Rules for tools, privacy and confirmations are fixed and always added.",
+            "style_voice": "How spoken answers sound (read aloud by a voice assistant).",
+            "reset_texts": "On save, persona and both answer styles go back to the shipped English texts. Unchanged texts follow future updates automatically.",
+            "mode": "Action block: text and actions in one request (fast). Native tool calls: standard OpenAI tools, often an extra request.",
+            "room_context": "If a room is named (or the satellite stands in one), only that room goes into the prompt.",
+            "max_rounds": "1 = never a second request. 2 = a second request only when data is missing (history, weather).",
+            "history_messages": "0 = every message stands alone (smallest prompt).",
+            "thinking": "The model thinks before it answers (reasoning_effort). Better for hard questions, but much slower. Meant for a second agent that another one names as \"Thorough agent\".",
+            "thorough_agent": "Another Better Assist agent that the chat's \"Thorough\" button switches to (e.g. a larger model, \"Think first\" on). Empty = no button. The history stays the same.",
+            "history_hours": "The model sees earlier messages of the history only from this period and only after the last \"New topic\". The history itself is kept as long as the chat options say."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The source is not loaded. Check the endpoint first.",
+        "reconfigure_successful": "The agent was changed."
+      }
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "admin": "Admin (all tools, scripts, automations, helpers)",
+        "everyday": "Everyday control (lights, switches, climate, covers, media, fans, vacuums, scenes)",
+        "guest": "Guest (lights, covers, media, fans, scenes)",
+        "read": "Read only",
+        "none": "No access"
+      }
+    },
+    "mode": {
+      "options": {
+        "block": "Action block (one request)",
+        "tools": "Native tool calls"
+      }
+    },
+    "tool": {
+      "options": {
+        "get_state": "Read states",
+        "control": "Control devices",
+        "analyze": "Analyze (history, statistics, energy)",
+        "weather": "Weather forecast",
+        "lists": "Lists and to-dos (with a label)",
+        "media": "Search and play music",
+        "remember_for_later": "Remember for later (to-do list, admins)",
+        "watch": "Tasks for later (watch a condition)"
+      }
+    },
+    "chat_view": {
+      "options": {
+        "off": "Off",
+        "builtin": "Built in",
+        "card": "Own card"
+      }
+    },
+    "ui": {
+      "options": {
+        "title": "Assistant",
+        "placeholder": "Ask anything…",
+        "send": "Send",
+        "mic": "Speak",
+        "stop_mic": "Stop listening",
+        "deep": "Thorough",
+        "deep_on": "Thorough: on",
+        "deep_off": "Thorough: off",
+        "new_chat": "New topic",
+        "history": "History",
+        "menu": "Menu",
+        "preferences": "Preferences",
+        "preferences_hint": "The assistant follows these in every answer. It never saves them itself.",
+        "add": "Add",
+        "save": "Save",
+        "delete": "Delete",
+        "close": "Close",
+        "cancel": "Cancel",
+        "run": "Run",
+        "confirm_title": "Confirm before running",
+        "expired": "The question expired.",
+        "approved": "Done",
+        "rejected": "Cancelled",
+        "activity": "Activity",
+        "request": "request",
+        "requests": "requests",
+        "estimated": "estimated",
+        "step_context": "Read the home",
+        "step_request": "Asked the model",
+        "step_tool": "Used a tool",
+        "step_local": "Answered locally",
+        "step_check": "Claim without a lookup",
+        "step_access": "Asked for access",
+        "req_allow": "Allow",
+        "req_always": "Always share",
+        "req_always_hint": "Changes the label, applies to everyone",
+        "req_no": "No",
+        "req_ask": "Ask an admin",
+        "req_no_access": "I don't have access to that",
+        "req_denied": "Declined",
+        "req_asked": "Administrator asked",
+        "req_reading": "Allowed for this conversation · reading",
+        "choice_chosen": "Chosen",
+        "choice_expired": "No longer open",
+        "choice_other": "Something else …",
+        "choice_proposed": "Draft created; approve it under Better Assist proposals.",
+        "proposal": "Proposal",
+        "proposal_approve": "Approve",
+        "proposal_reject": "Reject",
+        "proposal_undo": "Undo",
+        "proposal_view": "View draft",
+        "proposal_open": "Open in the editor",
+        "proposal_activate": "Activate",
+        "proposal_discard": "Discard",
+        "proposal_pending": "Waiting for your decision",
+        "proposal_applied": "Applied",
+        "proposal_rejected": "Rejected",
+        "proposal_undone": "Undone",
+        "proposal_failed": "Failed",
+        "proposal_expired": "Expired",
+        "proposal_undo_until": "Undo possible until {time}",
+        "step_confirm": "Waiting for a yes",
+        "no_access": "No access",
+        "ask_admin": "Ask an administrator to release it.",
+        "release_once": "Only this time",
+        "release_permanent": "Permanently",
+        "remember": "Remember?",
+        "remembered": "Remembered",
+        "empty": "How can I help?",
+        "no_conversations": "No conversations yet",
+        "error": "Something went wrong.",
+        "thinking": "Thinking…",
+        "open_chat": "Open chat",
+        "delete_chat": "Delete the history",
+        "reason_outside_text": "Text from outside was read",
+        "reason_domain": "Sensitive device",
+        "reason_garage": "Garage door or gate",
+        "reason_label": "Marked to ask first",
+        "reason_temperature": "High temperature",
+        "reason_many": "Many devices at once",
+        "card_not_found": "Card type not found: {type}",
+        "ed_agent": "Conversation agent (optional)",
+        "ed_placeholder": "Placeholder (optional)",
+        "ed_mic": "Show microphone",
+        "ed_answer": "Show the answer",
+        "ed_answer_expand": "Expand below the bar",
+        "ed_answer_page": "Open the chat page",
+        "entities": "entities"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "The model cannot be reached: {error}"
+    },
+    "invalid_auth": {
+      "message": "The model server refused the key ({status})."
+    },
+    "rate_limited": {
+      "message": "The model server is busy or a limit was reached: {error}"
+    },
+    "model_error": {
+      "message": "The model server answered with an error ({status}): {error}"
+    },
+    "not_loaded": {
+      "message": "Better Assist is not loaded."
+    },
+    "proposal_failed": {
+      "message": "The proposal could not be handled: {error}"
+    },
+    "action_failed": {
+      "message": "The action failed: {error}"
+    },
+    "plan_failed": {
+      "message": "The dashboard section could not be planned: {error}"
+    }
+  },
+  "issues": {
+    "invalid_auth": {
+      "title": "Better Assist: the model server refused the key",
+      "description": "The last request was refused: {error}\n\nOpen Settings → Devices & services → Better Assist → ⋮ → Reconfigure and enter a valid key."
+    },
+    "model_unreachable": {
+      "title": "Better Assist: the model cannot be reached",
+      "description": "The last request failed: {error}\n\nCheck that the server runs and that the base URL is right (Settings → Devices & services → Better Assist → ⋮ → Reconfigure). This notice disappears after the next successful answer."
+    },
+    "no_entities_released": {
+      "title": "Better Assist sees no entities",
+      "description": "No entity carries a label that releases it, so the assistant cannot read or control anything. Add the labels chosen under Better Assist → Configure to entities (Settings → Entities → select → Add label)."
+    },
+    "proposal": {
+      "title": "Better Assist proposes: {title}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{title}",
+            "description": "Reason: {reason}\n\n```diff\n{diff}\n```\n\nNothing has been written yet. Apply the change or reject it.",
+            "menu_options": {
+              "approve": "Apply the change",
+              "reject": "Reject"
+            }
+          }
+        },
+        "abort": {
+          "failed": "The change was not applied: {error}",
+          "not_loaded": "Better Assist is not loaded.",
+          "gone": "This proposal no longer exists (Better Assist was reloaded or it expired). The notice was removed; ask again if the change is still wanted."
+        }
+      }
+    },
+    "draft_waiting": {
+      "title": "Draft waiting: {title}",
+      "description": "The assistant drafted {entity_id} more than 7 days ago. It is still switched off. Activate it in the chat card or the automation editor, or delete it if you do not need it."
+    }
+  },
+  "services": {
+    "decide": {
+      "name": "Decide on a proposal",
+      "description": "Apply or reject a change the assistant proposed (administrators only).",
+      "fields": {
+        "proposal_id": {
+          "name": "Proposal",
+          "description": "ID of the proposal."
+        },
+        "approve": {
+          "name": "Apply",
+          "description": "On applies the change, off rejects it."
+        }
+      }
+    },
+    "undo": {
+      "name": "Undo a change",
+      "description": "Restore the configuration before an applied proposal (within 24 hours, administrators only).",
+      "fields": {
+        "proposal_id": {
+          "name": "Proposal",
+          "description": "ID of the applied proposal."
+        }
+      }
+    },
+    "draft": {
+      "name": "Act on a draft",
+      "description": "View, activate or discard an automation or scene the assistant drafted (administrators only).",
+      "fields": {
+        "proposal_id": {
+          "name": "Proposal",
+          "description": "ID of the proposal."
+        },
+        "action": {
+          "name": "Action",
+          "description": "view creates it switched off with a draft label and returns the editor link; activate creates it if needed and switches it on; discard drops it (an active automation is never deleted)."
+        }
+      }
+    },
+    "confirm": {
+      "name": "Answer a question",
+      "description": "Confirm or reject actions the assistant asked about. Only the person who was asked can answer; questions expire after 60 seconds.",
+      "fields": {
+        "confirmation_id": {
+          "name": "Question",
+          "description": "ID of the question."
+        },
+        "approve": {
+          "name": "Confirm",
+          "description": "On runs the actions, off drops them."
+        }
+      }
+    },
+    "undo_last": {
+      "name": "Undo the last actions",
+      "description": "Bring the devices the assistant last switched in a conversation back to their earlier state.",
+      "fields": {
+        "conversation_id": {
+          "name": "Conversation",
+          "description": "ID of the conversation."
+        }
+      }
+    },
+    "admin_mode": {
+      "name": "Admin tools",
+      "description": "Switch your admin tools on or off (only when the option \"Admin tools only after switching them on\" is set).",
+      "fields": {
+        "on": {
+          "name": "On",
+          "description": "On for the configured minutes, or off."
+        }
+      }
+    }
+  }
+}

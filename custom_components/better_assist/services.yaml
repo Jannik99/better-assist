@@ -1,0 +1,52 @@
+decide:
+  fields:
+    proposal_id:
+      required: true
+      selector:
+        text:
+    approve:
+      required: true
+      selector:
+        boolean:
+undo:
+  fields:
+    proposal_id:
+      required: true
+      selector:
+        text:
+draft:
+  fields:
+    proposal_id:
+      required: true
+      selector:
+        text:
+    action:
+      required: true
+      selector:
+        select:
+          options:
+            - view
+            - activate
+            - discard
+confirm:
+  fields:
+    confirmation_id:
+      required: true
+      selector:
+        text:
+    approve:
+      required: true
+      selector:
+        boolean:
+undo_last:
+  fields:
+    conversation_id:
+      required: true
+      selector:
+        text:
+admin_mode:
+  fields:
+    "on":
+      required: true
+      selector:
+        boolean:

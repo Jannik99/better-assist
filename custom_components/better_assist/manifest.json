@@ -1,0 +1,35 @@
+{
+  "domain": "better_assist",
+  "name": "Better Assist",
+  "after_dependencies": [
+    "automation",
+    "energy",
+    "frontend",
+    "logbook",
+    "lovelace",
+    "recorder",
+    "repairs",
+    "scene",
+    "script",
+    "system_log",
+    "todo",
+    "trace",
+    "weather"
+  ],
+  "codeowners": [
+    "@Jannik99"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "conversation",
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/Jannik99/better-assist",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Jannik99/better-assist/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

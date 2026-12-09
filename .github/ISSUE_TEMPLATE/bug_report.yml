@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks for the report. Please remove personal data (names, addresses, API keys,
+        entity names you do not want to share) before you post logs or diagnostics.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you say or do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Better Assist version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model server and model
+      description: For example Ollama with qwen3:8b, OpenAI with gpt-5-mini, LM Studio …
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Answer format
+      options: ["Action block", "Native tool calls", "Not sure"]
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics or log
+      description: >-
+        *Settings → Devices & services → Better Assist → ⋮ → Download diagnostics*, or the
+        log lines with `better_assist`. The API key is removed from diagnostics.
+      render: text

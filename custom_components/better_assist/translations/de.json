@@ -1,0 +1,458 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Modellquelle",
+        "description": "OpenAI-kompatibler Endpunkt, zum Beispiel Ollama, LM Studio, LocalAI, vLLM, OpenRouter oder ein eigenes Gateway. Die Modellliste kommt aus /models, wenn der Server sie anbietet.",
+        "data": {
+          "base_url": "Basis-URL",
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "base_url": "Mit /v1, zum Beispiel {example_url}",
+          "api_key": "Leer lassen, wenn der Server keinen Schlüssel braucht."
+        }
+      },
+      "reconfigure": {
+        "title": "Modellquelle ändern",
+        "data": {
+          "base_url": "Basis-URL",
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "base_url": "Mit /v1.",
+          "api_key": "Leer lassen, wenn der Server keinen Schlüssel braucht."
+        }
+      },
+      "agent": {
+        "title": "Erster Gesprächsagent",
+        "description": "Weitere Agenten kannst du später auf der Seite der Integration hinzufügen.",
+        "data": {
+          "model": "Modell",
+          "prompt": "Persona"
+        },
+        "data_description": {
+          "model": "Aus der Liste wählen oder den Modellnamen eintippen.",
+          "prompt": "Wer der Assistent ist und wie er spricht. Vorlagen sind erlaubt ({{ user_name }}). Regeln für Werkzeuge und Datenschutz kommen automatisch dazu."
+        }
+      },
+      "privacy": {
+        "title": "Datenschutz",
+        "description": "Der Assistent sieht nur Entitäten mit einem dieser Labels. Entitäten ohne solches Label sind nie verfügbar. Das kannst du jederzeit unter „Konfigurieren“ ändern.",
+        "data": {
+          "create_labels": "Empfohlene Labels für mich anlegen",
+          "labels_full": "Voll (Zustand und Details)",
+          "labels_coarse": "Nur grob (Zustand ohne Details und ohne Verlauf)",
+          "labels_display": "Nur anzeigen (nur als Karte)",
+          "labels_never": "Nie (gilt vor allem anderen)"
+        },
+        "data_description": {
+          "create_labels": "Legt „Assistant: full access“, „Assistant: coarse only“, „Assistant: display only“ und „Assistant: never“ an. Danach diese Labels unter Einstellungen → Entitäten vergeben.",
+          "labels_full": "Labels, deren Entitäten voll gelesen und gesteuert werden dürfen.",
+          "labels_coarse": "Labels, deren Entitäten nur den reinen Zustand zeigen.",
+          "labels_display": "Labels, deren Entitäten der Assistent nur als Karte zeigen darf, ohne ihre Werte zu kennen.",
+          "labels_never": "Labels, die eine Entität immer sperren, auch wenn sie ein anderes Label trägt."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Server ist nicht erreichbar.",
+      "invalid_auth": "Der Schlüssel wurde abgelehnt.",
+      "unknown": "Unerwarteter Fehler, siehe Protokoll.",
+      "no_labels": "Wähle mindestens ein Label für „Voll“ oder „Nur grob“ oder lass die Labels anlegen.",
+      "no_model": "Wähle ein Modell oder tippe den Namen ein."
+    },
+    "abort": {
+      "already_configured": "Diese Quelle ist schon eingerichtet.",
+      "single_instance_allowed": "Better Assist ist schon eingerichtet. Weitere Agenten im bestehenden Eintrag hinzufügen.",
+      "reconfigure_successful": "Die Quelle wurde geändert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Datenschutz und Rollen",
+        "description": "Welche Labels Entitäten freigeben, was welche Benutzer dürfen und welche Werkzeuge es gibt. Entitäten ohne eines dieser Labels sind nie verfügbar. Personen, Tracker, Zonen und Kalender lassen sich höchstens zum Anzeigen freigeben; Kameras sind immer gesperrt.",
+        "data": {
+          "labels_full": "Voll (Zustand und Details)",
+          "labels_coarse": "Nur grob (Zustand ohne Details und ohne Verlauf)",
+          "labels_display": "Nur anzeigen (nur als Karte, keine Werte für den Assistenten)",
+          "labels_never": "Nie (gilt vor allem anderen)",
+          "create_labels": "Fehlende empfohlene Labels anlegen",
+          "role_admin": "Administratoren",
+          "role_user": "Normale Benutzer",
+          "role_guest": "Gäste",
+          "role_no_user": "Anfragen ohne Benutzer",
+          "guest_users": "Benutzer, die als Gäste gelten",
+          "remember_list": "Liste für „Für später merken“",
+          "require_exposed": "Zusätzlich „Für Assist freigegeben“ verlangen",
+          "tools": "Werkzeuge",
+          "show_hidden": "Karten für nicht freigegebene Entitäten",
+          "card_types": "Kartentypen, die der Assistent selbst konfigurieren darf",
+          "card_templates": "Kartenvorlagen (YAML)",
+          "admin_minutes": "Dauer des Admin-Modus",
+          "chat_days": "Chat-Verlauf: Tage",
+          "chat_conversations": "Chat-Verlauf: Gespräche pro Benutzer",
+          "chat_messages": "Chat-Verlauf: Nachrichten pro Benutzer",
+          "admin_switch": "Änderungsvorschläge erst nach Einschalten des Admin-Modus",
+          "new_labels": "Labels für neue Automationen und Szenen",
+          "confirm_domains": "Bei diesen Domains immer nachfragen",
+          "confirm_garage": "Bei Garagentoren und Toren immer nachfragen",
+          "confirm_labels": "Bei Entitäten mit diesen Labels immer nachfragen",
+          "confirm_count": "Nachfragen ab so vielen Entitäten auf einmal",
+          "confirm_climate": "Nachfragen beim Heizen über",
+          "activity": "Aktivität aufzeichnen",
+          "sidebar_title": "Titel in der Seitenleiste",
+          "sidebar_icon": "Symbol in der Seitenleiste",
+          "chat_view": "Chat-Seite",
+          "chat_card": "Eigene Chatkarte",
+          "dashboard_cards": "Dashboard-Karten bereitstellen"
+        },
+        "data_description": {
+          "labels_full": "Entitäten dürfen voll gelesen und gesteuert werden.",
+          "labels_coarse": "Entitäten zeigen nur den reinen Zustand.",
+          "labels_display": "Der Assistent kennt Name, Art und Raum, aber nie den Wert. Er darf die Entität nur als Karte zeigen; die Werte zeigt der Bildschirm. Personen und Standorte (z. B. das Auto) lassen sich nur so freigeben.",
+          "labels_never": "Sperrt eine Entität immer.",
+          "create_labels": "Legt für jede Stufe ohne Label das empfohlene an (z. B. „Assistant: display only“).",
+          "role_guest": "Gilt für die Benutzer unten und für Benutzer mit Nur-Lesen-Rechten.",
+          "role_no_user": "Sprachsatelliten und Automationen. Anfragen ohne Benutzer sind nie Administratoren.",
+          "remember_list": "Nur Administratoren dürfen eintragen. Leer lassen schaltet das Werkzeug ab.",
+          "require_exposed": "Dann braucht eine Entität ein Label und die Assist-Freigabe.",
+          "tools": "Abgeschaltete Werkzeuge gibt es für keinen Benutzer und keinen Agenten.",
+          "show_hidden": "Der Assistent darf gesperrte Entitäten im Chat als Karte zeigen. Er erfährt nur Name und ID; die Werte zeigt die Karte. Personen und Standorte brauchen dafür das Label „Nur anzeigen“.",
+          "card_types": "Für eigene Karten des Assistenten. „*“ ist ein Platzhalter, z. B. custom:pebble-*. Nie iframe oder webpage; keine Kameras oder Bilder. Standard: gängige Core-Karten und alle installierten Community-Karten (custom:*).",
+          "card_templates": "Eine Liste von Vorlagen: name, description (ein Satz: wofür) und card (eine Kartenkonfiguration mit $entity, $entity2 … oder $entities als Platzhalter). Der Assistent wählt eine per Name und setzt die Entitäten ein; es gelten die üblichen Kartenprüfungen.",
+          "admin_minutes": "So lange bleibt der Schalter „Admin-Modus“ an. Darin dürfen Admins den Assistenten Änderungen vorschlagen lassen; jede Änderung wartet auf Freigabe. Konfiguration, Abläufe und Logs lesen dürfen Admins immer.",
+          "chat_days": "Chat-Karten speichern den Verlauf pro Benutzer in Home Assistant, auf allen Geräten gleich. Ältere Nachrichten werden gelöscht.",
+          "chat_messages": "Die ältesten werden zuerst gelöscht. Karten werden nur als Verweis gespeichert und zeigen beim Öffnen den aktuellen Stand.",
+          "admin_switch": "Aus: Administratoren dürfen immer Änderungen vorschlagen lassen. An: Jeder Administrator schaltet dafür erst den Admin-Modus in der Chatkarte ein (für die Minuten unten). Lesen von Konfiguration, Abläufen und Logs braucht den Schalter nie.",
+          "new_labels": "Automationen und Szenen, die der Assistent anlegt, bekommen diese Labels, solange sie aus sind zusätzlich ein Entwurfs-Label.",
+          "confirm_domains": "Standard: Schlösser und Alarmanlagen. Aktionen, nachdem Text von außen gelesen wurde (Listen, Logs), werden immer bestätigt.",
+          "confirm_count": "Eine Aktion, die so viele Entitäten oder mehr schaltet, braucht vorher ein Ja.",
+          "confirm_climate": "Eine Zieltemperatur über diesem Wert braucht vorher ein Ja.",
+          "activity": "Speichert pro Antwort, welche Schritte liefen, wie lange sie dauerten und was sie kosteten. In der Chatkarte lesbar; es wird kein Denkvorgang vom Modell angefordert.",
+          "chat_view": "Aus: keine Chat-Seite und kein Eintrag in der Seitenleiste (z. B. wenn du ein eigenes Chat-Dashboard hast). Eingebaut, oder eine eigene Chatkarte auf der Chat-Seite. Empfohlen: Pebble Cards ({pebble_url}). Die Dashboard-Karte stellst du unten getrennt ein.",
+          "chat_card": "Kartentyp für „eigene Karte“, zum Beispiel custom:my-chat-card. Die Karte bekommt die dokumentierte Chat-Schnittstelle von Better Assist.",
+          "dashboard_cards": "Lädt die Karte „Better Assist bar“ für Dashboards. Aus: Es wird kein Skript geladen."
+        }
+      }
+    },
+    "error": {
+      "no_labels": "Wähle mindestens ein Label für „Voll“ oder „Nur grob“ oder lass die Labels anlegen."
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "initiate_flow": {
+        "user": "Gesprächsagent hinzufügen",
+        "reconfigure": "Gesprächsagent ändern"
+      },
+      "entry_type": "Gesprächsagent",
+      "step": {
+        "init": {
+          "title": "Gesprächsagent",
+          "data": {
+            "name": "Name",
+            "model": "Modell",
+            "prompt": "Persona",
+            "style_chat": "Antwortstil im Chat",
+            "style_voice": "Antwortstil bei Sprache",
+            "reset_texts": "Mitgelieferte Texte wiederherstellen",
+            "mode": "Antwortformat",
+            "room_context": "Raumbezogener Kontext",
+            "max_rounds": "Höchstens Modellanfragen pro Nachricht",
+            "history_messages": "Frühere Nachrichten mitschicken",
+            "thinking": "Gründlich denken",
+            "thorough_agent": "Gründlicher Agent",
+            "history_hours": "Nur aus den letzten Stunden",
+            "stream": "Antworten streamen",
+            "timeout": "Zeitlimit"
+          },
+          "data_description": {
+            "prompt": "Wer der Assistent ist und wie er spricht. Vorlagen sind erlaubt ({{ user_name }}). Regeln für Werkzeuge und Datenschutz kommen automatisch dazu.",
+            "style_chat": "Wie Antworten auf einem Bildschirm aussehen: Länge, Markdown, Karten. Wird auf Englisch mitgeliefert; übersetze oder ändere ihn nach Belieben. Regeln für Werkzeuge, Datenschutz und Rückfragen sind fest und kommen immer dazu.",
+            "style_voice": "Wie gesprochene Antworten klingen (vom Sprachassistenten vorgelesen).",
+            "reset_texts": "Beim Speichern gehen Persona und beide Antwortstile auf die mitgelieferten englischen Texte zurück. Unveränderte Texte bekommen künftige Verbesserungen automatisch.",
+            "mode": "Aktionsblock: Text und Aktionen in einer Anfrage (schnell). Native Tool-Calls: OpenAI-Standard, oft eine Anfrage mehr.",
+            "room_context": "Wird ein Raum genannt (oder steht der Satellit in einem), kommt nur dieser Raum in den Prompt.",
+            "max_rounds": "1 = nie eine zweite Anfrage. 2 = eine zweite nur, wenn Daten fehlen (Verlauf, Wetter).",
+            "history_messages": "0 = jede Nachricht steht für sich (kleinster Prompt).",
+            "thinking": "Das Modell denkt vor der Antwort nach (reasoning_effort). Klüger bei schwierigen Fragen, aber deutlich langsamer. Gedacht für einen zweiten Agenten, den ein anderer als „Gründlicher Agent“ einträgt.",
+            "thorough_agent": "Ein anderer Better-Assist-Agent, zu dem die Taste „Gründlich“ im Chat wechselt (z. B. größeres Modell, „Gründlich denken“ an). Leer = keine Taste. Der Verlauf bleibt derselbe.",
+            "history_hours": "Der Assistent sieht frühere Nachrichten des Verlaufs nur aus diesem Zeitraum und nur nach dem letzten „Neues Thema“. Gespeichert bleibt der Verlauf so lange wie in den Chat-Optionen eingestellt."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Die Quelle ist nicht geladen. Bitte zuerst den Endpunkt prüfen.",
+        "reconfigure_successful": "Der Agent wurde geändert."
+      }
+    }
+  },
+  "selector": {
+    "level": {
+      "options": {
+        "admin": "Admin (alle Werkzeuge, Skripte, Automationen, Helfer)",
+        "everyday": "Alltagssteuerung (Licht, Schalter, Klima, Rollos, Medien, Lüfter, Staubsauger, Szenen)",
+        "guest": "Gast (Licht, Rollos, Medien, Lüfter, Szenen)",
+        "read": "Nur lesen",
+        "none": "Kein Zugriff"
+      }
+    },
+    "mode": {
+      "options": {
+        "block": "Aktionsblock (eine Anfrage)",
+        "tools": "Native Tool-Calls"
+      }
+    },
+    "tool": {
+      "options": {
+        "get_state": "Zustände lesen",
+        "control": "Geräte steuern",
+        "analyze": "Auswerten (Verlauf, Statistik, Energie)",
+        "weather": "Wettervorhersage",
+        "lists": "Listen und To-dos (mit Label)",
+        "media": "Musik suchen und abspielen",
+        "remember_for_later": "Für später merken (To-do-Liste, Admins)",
+        "watch": "Aufträge für später (Bedingung beobachten)"
+      }
+    },
+    "chat_view": {
+      "options": {
+        "off": "Aus",
+        "builtin": "Eingebaut",
+        "card": "Eigene Karte"
+      }
+    },
+    "ui": {
+      "options": {
+        "title": "Assistent",
+        "placeholder": "Frag etwas …",
+        "send": "Senden",
+        "mic": "Sprechen",
+        "stop_mic": "Zuhören beenden",
+        "deep": "Gründlich",
+        "deep_on": "Gründlich: an",
+        "deep_off": "Gründlich: aus",
+        "new_chat": "Neues Thema",
+        "history": "Verlauf",
+        "menu": "Menü",
+        "preferences": "Vorlieben",
+        "preferences_hint": "Der Assistent beachtet sie in jeder Antwort. Er speichert sie nie selbst.",
+        "add": "Hinzufügen",
+        "save": "Speichern",
+        "delete": "Löschen",
+        "close": "Schließen",
+        "cancel": "Abbrechen",
+        "run": "Ausführen",
+        "confirm_title": "Vor dem Ausführen bestätigen",
+        "expired": "Die Rückfrage ist abgelaufen.",
+        "approved": "Erledigt",
+        "rejected": "Abgebrochen",
+        "activity": "Aktivität",
+        "request": "Anfrage",
+        "requests": "Anfragen",
+        "estimated": "geschätzt",
+        "step_context": "Zuhause gelesen",
+        "step_request": "Modell gefragt",
+        "step_tool": "Werkzeug benutzt",
+        "step_local": "Lokal beantwortet",
+        "step_check": "Behauptung ohne Nachlesen",
+        "step_access": "Zugriff angefragt",
+        "req_allow": "Erlauben",
+        "req_always": "Immer teilen",
+        "req_always_hint": "Ändert das Label, gilt für alle",
+        "req_no": "Nein",
+        "req_ask": "Admin fragen",
+        "req_no_access": "Dafür fehlt mir der Zugriff",
+        "req_denied": "Abgelehnt",
+        "req_asked": "Admin gefragt",
+        "req_reading": "Erlaubt für dieses Gespräch · liest nach",
+        "choice_chosen": "Gewählt",
+        "choice_expired": "Nicht mehr offen",
+        "choice_other": "Etwas anderes …",
+        "choice_proposed": "Entwurf angelegt; freigeben unter Better-Assist-Vorschläge.",
+        "proposal": "Vorschlag",
+        "proposal_approve": "Bestätigen",
+        "proposal_reject": "Ablehnen",
+        "proposal_undo": "Rückgängig",
+        "proposal_view": "Entwurf ansehen",
+        "proposal_open": "Im Editor öffnen",
+        "proposal_activate": "Aktivieren",
+        "proposal_discard": "Verwerfen",
+        "proposal_pending": "Wartet auf deine Entscheidung",
+        "proposal_applied": "Übernommen",
+        "proposal_rejected": "Abgelehnt",
+        "proposal_undone": "Rückgängig gemacht",
+        "proposal_failed": "Fehlgeschlagen",
+        "proposal_expired": "Abgelaufen",
+        "proposal_undo_until": "Rückgängig möglich bis {time}",
+        "step_confirm": "Wartet auf ein Ja",
+        "no_access": "Kein Zugriff",
+        "ask_admin": "Bitte einen Administrator, es freizugeben.",
+        "release_once": "Nur dieses Mal",
+        "release_permanent": "Dauerhaft",
+        "remember": "Merken?",
+        "remembered": "Gemerkt",
+        "empty": "Wie kann ich helfen?",
+        "no_conversations": "Noch keine Gespräche",
+        "error": "Etwas ist schiefgelaufen.",
+        "thinking": "Denke nach …",
+        "open_chat": "Chat öffnen",
+        "delete_chat": "Verlauf löschen",
+        "reason_outside_text": "Text von außen wurde gelesen",
+        "reason_domain": "Heikles Gerät",
+        "reason_garage": "Garagentor oder Tor",
+        "reason_label": "Markiert zum Nachfragen",
+        "reason_temperature": "Hohe Temperatur",
+        "reason_many": "Viele Geräte auf einmal",
+        "card_not_found": "Kartentyp nicht gefunden: {type}",
+        "ed_agent": "Gesprächsagent (optional)",
+        "ed_placeholder": "Platzhalter (optional)",
+        "ed_mic": "Mikrofon zeigen",
+        "ed_answer": "Antwort zeigen",
+        "ed_answer_expand": "Unter der Leiste aufklappen",
+        "ed_answer_page": "Chat-Seite öffnen",
+        "entities": "Entitäten"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Das Modell ist nicht erreichbar: {error}"
+    },
+    "invalid_auth": {
+      "message": "Der Modellserver hat den Schlüssel abgelehnt ({status})."
+    },
+    "rate_limited": {
+      "message": "Der Modellserver ist ausgelastet oder ein Limit ist erreicht: {error}"
+    },
+    "model_error": {
+      "message": "Der Modellserver meldet einen Fehler ({status}): {error}"
+    },
+    "not_loaded": {
+      "message": "Better Assist ist nicht geladen."
+    },
+    "proposal_failed": {
+      "message": "Der Vorschlag ließ sich nicht bearbeiten: {error}"
+    },
+    "action_failed": {
+      "message": "Die Aktion ist fehlgeschlagen: {error}"
+    },
+    "plan_failed": {
+      "message": "Der Dashboard-Bereich konnte nicht geplant werden: {error}"
+    }
+  },
+  "issues": {
+    "invalid_auth": {
+      "title": "Better Assist: Der Modellserver lehnt den Schlüssel ab",
+      "description": "Die letzte Anfrage wurde abgelehnt: {error}\n\nÖffne Einstellungen → Geräte & Dienste → Better Assist → ⋮ → Neu konfigurieren und trage einen gültigen Schlüssel ein."
+    },
+    "model_unreachable": {
+      "title": "Better Assist: Das Modell ist nicht erreichbar",
+      "description": "Die letzte Anfrage ist fehlgeschlagen: {error}\n\nPrüfe, ob der Server läuft und die Basis-URL stimmt (Einstellungen → Geräte & Dienste → Better Assist → ⋮ → Neu konfigurieren). Der Hinweis verschwindet nach der nächsten erfolgreichen Antwort."
+    },
+    "no_entities_released": {
+      "title": "Better Assist sieht keine Entitäten",
+      "description": "Keine Entität trägt ein freigebendes Label, deshalb kann der Assistent nichts lesen oder steuern. Vergib die unter Better Assist → Konfigurieren gewählten Labels an Entitäten (Einstellungen → Entitäten → auswählen → Label hinzufügen)."
+    },
+    "proposal": {
+      "title": "Better Assist schlägt vor: {title}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{title}",
+            "description": "Grund: {reason}\n\n```diff\n{diff}\n```\n\nEs wurde noch nichts geschrieben. Übernimm die Änderung oder lehne sie ab.",
+            "menu_options": {
+              "approve": "Änderung übernehmen",
+              "reject": "Ablehnen"
+            }
+          }
+        },
+        "abort": {
+          "failed": "Die Änderung wurde nicht übernommen: {error}",
+          "not_loaded": "Better Assist ist nicht geladen.",
+          "gone": "Diesen Vorschlag gibt es nicht mehr (Better Assist wurde neu geladen oder er ist abgelaufen). Die Meldung wurde entfernt; bitte bei Bedarf neu anfragen."
+        }
+      }
+    },
+    "draft_waiting": {
+      "title": "Entwurf wartet: {title}",
+      "description": "Der Assistent hat {entity_id} vor mehr als 7 Tagen entworfen. Er ist noch ausgeschaltet. Aktiviere ihn in der Chatkarte oder im Automationseditor, oder lösche ihn, wenn du ihn nicht brauchst."
+    }
+  },
+  "services": {
+    "decide": {
+      "name": "Über einen Vorschlag entscheiden",
+      "description": "Eine vom Assistenten vorgeschlagene Änderung übernehmen oder ablehnen (nur Admins).",
+      "fields": {
+        "proposal_id": {
+          "name": "Vorschlag",
+          "description": "ID des Vorschlags."
+        },
+        "approve": {
+          "name": "Übernehmen",
+          "description": "An übernimmt die Änderung, aus lehnt sie ab."
+        }
+      }
+    },
+    "undo": {
+      "name": "Änderung rückgängig machen",
+      "description": "Stellt die Konfiguration vor einem übernommenen Vorschlag wieder her (innerhalb von 24 Stunden, nur Admins).",
+      "fields": {
+        "proposal_id": {
+          "name": "Vorschlag",
+          "description": "ID des übernommenen Vorschlags."
+        }
+      }
+    },
+    "draft": {
+      "name": "Entwurf bearbeiten",
+      "description": "Eine vom Assistenten entworfene Automation oder Szene ansehen, aktivieren oder verwerfen (nur Administratoren).",
+      "fields": {
+        "proposal_id": {
+          "name": "Vorschlag",
+          "description": "ID des Vorschlags."
+        },
+        "action": {
+          "name": "Aktion",
+          "description": "view legt sie ausgeschaltet mit Entwurfs-Label an und liefert den Link zum Editor; activate legt sie bei Bedarf an und schaltet sie ein; discard verwirft sie (eine aktive Automation wird nie gelöscht)."
+        }
+      }
+    },
+    "confirm": {
+      "name": "Rückfrage beantworten",
+      "description": "Aktionen bestätigen oder ablehnen, nach denen der Assistent gefragt hat. Nur die gefragte Person kann antworten; Rückfragen verfallen nach 60 Sekunden.",
+      "fields": {
+        "confirmation_id": {
+          "name": "Rückfrage",
+          "description": "ID der Rückfrage."
+        },
+        "approve": {
+          "name": "Bestätigen",
+          "description": "An führt die Aktionen aus, aus verwirft sie."
+        }
+      }
+    },
+    "undo_last": {
+      "name": "Letzte Aktionen rückgängig machen",
+      "description": "Bringt die Geräte, die der Assistent in einem Gespräch zuletzt geschaltet hat, in den vorherigen Zustand.",
+      "fields": {
+        "conversation_id": {
+          "name": "Gespräch",
+          "description": "ID des Gesprächs."
+        }
+      }
+    },
+    "admin_mode": {
+      "name": "Admin-Werkzeuge",
+      "description": "Eigene Admin-Werkzeuge ein- oder ausschalten (nur mit der Option „Admin-Werkzeuge erst nach Einschalten“).",
+      "fields": {
+        "on": {
+          "name": "An",
+          "description": "An für die eingestellten Minuten, oder aus."
+        }
+      }
+    }
+  }
+}

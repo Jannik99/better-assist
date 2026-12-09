@@ -1,0 +1,22 @@
+{
+  "services": {
+    "decide": {
+      "service": "mdi:check-decagram"
+    },
+    "undo": {
+      "service": "mdi:undo-variant"
+    },
+    "draft": {
+      "service": "mdi:file-document-edit-outline"
+    },
+    "confirm": {
+      "service": "mdi:help-circle-outline"
+    },
+    "undo_last": {
+      "service": "mdi:undo"
+    },
+    "admin_mode": {
+      "service": "mdi:shield-account"
+    }
+  }
+}

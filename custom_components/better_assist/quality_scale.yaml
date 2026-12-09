@@ -1,0 +1,94 @@
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: exempt
+    comment: Nothing is polled; the model is only asked when a user talks to the agent.
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: exempt
+    comment: No requirements; the client uses the shared aiohttp session.
+  docs-actions: done
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup:
+    status: exempt
+    comment: The conversation entity subscribes to nothing.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup:
+    status: exempt
+    comment: >-
+      The endpoint is checked in the config flow only. Rate-limited gateways count
+      every request, so setup must not cost one; errors surface per message instead.
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable:
+    status: exempt
+    comment: The agent has no state that could become unavailable.
+  integration-owner: done
+  log-when-unavailable:
+    status: exempt
+    comment: No polling; failed requests are logged once per message.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The key is changed with the reconfigure flow.
+  test-coverage:
+    status: todo
+    comment: About 85 % of the code is covered; the config flow is covered fully.
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: OpenAI-compatible endpoints cannot be discovered.
+  discovery-update-info:
+    status: exempt
+    comment: No discovery.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: exempt
+    comment: Service integration without devices.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: One device per agent subentry, created with it.
+  entity-category:
+    status: exempt
+    comment: Only the conversation entity.
+  entity-device-class:
+    status: exempt
+    comment: Only the conversation entity.
+  entity-disabled-by-default:
+    status: exempt
+    comment: Only the conversation entity.
+  entity-translations:
+    status: exempt
+    comment: The entity takes the name of its subentry.
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices: done
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: todo
