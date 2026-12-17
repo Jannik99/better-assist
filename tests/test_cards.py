@@ -90,9 +90,7 @@ async def test_hidden_entities_option(
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
     search = await api.async_call_tool(llm.ToolInput("get_state", {"search": "tresor"}))
     assert "show_only" not in search.data
-    assert search.data["no_access"] == [
-        {"entity_id": "switch.tresor", "name": "Tresor", "level": "never"}
-    ]
+    assert search.data["no_access"] == 1
     hidden = await api.async_call_tool(llm.ToolInput("show", {"entity_ids": ["switch.tresor"]}))
     assert hidden.data["error"] == "not_released"
 
@@ -100,9 +98,8 @@ async def test_hidden_entities_option(
     await hass.async_block_till_done()
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
     search = await api.async_call_tool(llm.ToolInput("get_state", {"search": "tresor"}))
-    assert search.data["show_only"] == [
-        {"entity_id": "switch.tresor", "name": "Tresor", "level": "never"}
-    ]
+    # Still only a count: a search never names locked entities, not even with the option.
+    assert "show_only" not in search.data and search.data["no_access"] == 1
     assert search.data["entities"] == []  # never readable
     shown = await api.async_call_tool(llm.ToolInput("show", {"entity_ids": ["switch.tresor"]}))
     assert shown.data["show"] == [{"kind": "state", "entity_ids": ["switch.tresor"]}]

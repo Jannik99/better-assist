@@ -13,7 +13,7 @@ from .const import DOMAIN
 
 
 class ProposalRepairFlow(RepairsFlow):
-    """Show the diff, then apply or reject."""
+    """Show the diff; reject here, approve on the Better Assist page."""
 
     def __init__(self, entry_id: str, proposal_id: str) -> None:
         """Remember which proposal this flow decides."""
@@ -27,8 +27,8 @@ class ProposalRepairFlow(RepairsFlow):
     async def async_step_approve(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        """Apply the change."""
-        return await self._decide(True)
+        """Point to the Better Assist page: only a browser saves (through HA's editor API)."""
+        return self.async_abort(reason="approve_in_page")
 
     async def async_step_reject(
         self, user_input: dict[str, Any] | None = None
@@ -37,6 +37,7 @@ class ProposalRepairFlow(RepairsFlow):
         return await self._decide(False)
 
     async def _decide(self, approve: bool) -> RepairsFlowResult:
+        """Reject (approving happens on the Better Assist page)."""
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or not hasattr(entry, "runtime_data"):
             return self.async_abort(reason="not_loaded")

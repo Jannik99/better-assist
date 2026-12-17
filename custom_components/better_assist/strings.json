@@ -313,7 +313,10 @@
         "ed_answer": "Show the answer",
         "ed_answer_expand": "Expand below the bar",
         "ed_answer_page": "Open the chat page",
-        "entities": "entities"
+        "entities": "entities",
+        "when": "When",
+        "only_if": "Only if",
+        "then": "Then"
       }
     }
   },
@@ -362,9 +365,9 @@
         "step": {
           "init": {
             "title": "{title}",
-            "description": "Reason: {reason}\n\n```diff\n{diff}\n```\n\nNothing has been written yet. Apply the change or reject it.",
+            "description": "Reason: {reason}\n\n```diff\n{diff}\n```\n\nNothing has been written yet. Approve it on the Better Assist page in the sidebar (your browser saves it through Home Assistant's editor), or reject it here.",
             "menu_options": {
-              "approve": "Apply the change",
+              "approve": "How to apply it",
               "reject": "Reject"
             }
           }
@@ -372,7 +375,8 @@
         "abort": {
           "failed": "The change was not applied: {error}",
           "not_loaded": "Better Assist is not loaded.",
-          "gone": "This proposal no longer exists (Better Assist was reloaded or it expired). The notice was removed; ask again if the change is still wanted."
+          "gone": "This proposal no longer exists (Better Assist was reloaded or it expired). The notice was removed; ask again if the change is still wanted.",
+          "approve_in_page": "Open Better Assist in the sidebar and approve the proposal there: your browser saves it through Home Assistant's own editor. Better Assist does not write configuration files itself."
         }
       }
     },
@@ -417,6 +421,16 @@
         "action": {
           "name": "Action",
           "description": "view creates it switched off with a draft label and returns the editor link; activate creates it if needed and switches it on; discard drops it (an active automation is never deleted)."
+        }
+      }
+    },
+    "saved": {
+      "name": "Finish a saved change",
+      "description": "After the administrator's browser saved an approved change through Home Assistant's configuration editor, mark the proposal as applied (administrators only).",
+      "fields": {
+        "proposal_id": {
+          "name": "Proposal",
+          "description": "ID of the proposal that was saved."
         }
       }
     },

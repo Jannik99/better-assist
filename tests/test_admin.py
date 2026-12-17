@@ -9,6 +9,7 @@ from unittest.mock import patch
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import entity_registry as er, issue_registry as ir, llm
+from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import dump, load_yaml
 import pytest
 
@@ -29,11 +30,39 @@ async def config_files(hass: HomeAssistant, tmp_path: Path, setup_integration: A
     """automations.yaml with one automation, registered and released."""
     hass.config.config_dir = str(tmp_path)
     (tmp_path / "automations.yaml").write_text(dump([{"id": "a1", **AUTOMATION}]))
+    (tmp_path / "configuration.yaml").write_text("automation: !include automations.yaml\n")
     registry = er.async_get(hass)
     registry.async_get_or_create("automation", "automation", "a1", suggested_object_id="flur")
     registry.async_update_entity("automation.flur", labels={"share_full"})
-    hass.states.async_set("automation.flur", "on", {"friendly_name": "Flur Licht"})
+    # Home Assistant's own editor API: the browser saves approved changes through it.
+    assert await async_setup_component(
+        hass, "automation", {"automation": [{"id": "a1", **AUTOMATION}]}
+    )
+    assert await async_setup_component(hass, "config", {})
+    await hass.async_block_till_done()
     return tmp_path
+
+
+async def _browser_saves(
+    hass: HomeAssistant, client: Any, proposal: dict[str, Any], user_id: str
+) -> dict[str, Any]:
+    """What the chat card does: save through HA's config API, then report back."""
+    save = proposal["save"]
+    url = f"/api/{save['path']}"
+    response = await (
+        client.delete(url) if save["method"] == "delete" else client.post(url, json=save["data"])
+    )
+    assert response.status == 200, await response.text()
+    result = await hass.services.async_call(
+        DOMAIN,
+        "saved",
+        {"proposal_id": proposal["id"]},
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=user_id),
+    )
+    await hass.async_block_till_done()
+    return result["proposal"]
 
 
 async def _admin_mode(hass: HomeAssistant, user_id: str, on: bool = True) -> None:
@@ -86,9 +115,11 @@ async def test_propose_approve_undo(
     hass_admin_user: Any,
     hass_read_only_user: Any,
     hass_ws_client: Any,
+    hass_client: Any,
 ) -> None:
     await _admin_mode(hass, hass_admin_user.id)
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
+    http = await hass_client()
 
     read = await api.async_call_tool(llm.ToolInput("get_config", {"entity_id": "automation.flur"}))
     config = read.data["config"]
@@ -122,30 +153,35 @@ async def test_propose_approve_undo(
             context=Context(user_id=hass_read_only_user.id),
         )
 
-    with patch("custom_components.better_assist.admin.ConfigKind.reload") as reload:
-        response = await hass.services.async_call(
-            DOMAIN,
-            "decide",
-            {"proposal_id": proposal["id"], "approve": True},
-            blocking=True,
-            return_response=True,
-            context=Context(user_id=hass_admin_user.id),
-        )
-    assert response["proposal"]["status"] == "applied"
-    assert reload.called
+    response = await hass.services.async_call(
+        DOMAIN,
+        "decide",
+        {"proposal_id": proposal["id"], "approve": True},
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+    # Better Assist writes nothing itself: the approving browser saves through HA.
+    assert response["proposal"]["status"] == "pending"
+    assert load_yaml(str(config_files / "automations.yaml"))[0]["alias"] == "Flur Licht"
+    assert response["proposal"]["save"]["path"] == "config/automation/config/a1"
+    applied = await _browser_saves(hass, http, response["proposal"], hass_admin_user.id)
+    assert applied["status"] == "applied" and "save" not in applied
+    assert hass.states.get("automation.flur").attributes["friendly_name"] == "Flur Licht neu"
     written = load_yaml(str(config_files / "automations.yaml"))[0]
     assert written["alias"] == "Flur Licht neu"
     assert written["triggers"][0]["entity_id"] == "switch.tresor"  # placeholder resolved
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"proposal_{proposal['id']}") is None
 
-    with patch("custom_components.better_assist.admin.ConfigKind.reload"):
-        await hass.services.async_call(
-            DOMAIN,
-            "undo",
-            {"proposal_id": proposal["id"]},
-            blocking=True,
-            context=Context(user_id=hass_admin_user.id),
-        )
+    undo = await hass.services.async_call(
+        DOMAIN,
+        "undo",
+        {"proposal_id": proposal["id"]},
+        blocking=True,
+        return_response=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+    await _browser_saves(hass, http, undo["proposal"], hass_admin_user.id)
     assert load_yaml(str(config_files / "automations.yaml"))[0]["alias"] == "Flur Licht"
 
     client = await hass_ws_client(hass)
@@ -228,15 +264,19 @@ async def test_admin_tools_refuse_without_mode(
 async def test_diagnose(hass: HomeAssistant, config_files: Path, hass_admin_user: Any) -> None:
     await _admin_mode(hass, hass_admin_user.id)
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
-    for what in ("errors", "repairs", "integrations"):
+    for what in ("repairs", "integrations"):
         result = await api.async_call_tool(llm.ToolInput("diagnose", {"what": what}))
         assert not result.error and what in result.data
+    # The system log never goes to the model.
+    errors = await api.async_call_tool(llm.ToolInput("diagnose", {"what": "errors"}))
+    assert errors.error and errors.data["error"] == "invalid_arguments"
 
 
 async def test_draft_view_adapt_activate_and_discard(
-    hass: HomeAssistant, config_files: Path, hass_admin_user: Any
+    hass: HomeAssistant, config_files: Path, hass_admin_user: Any, hass_client: Any
 ) -> None:
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
+    http = await hass_client()
     admin_ctx = Context(user_id=hass_admin_user.id)
 
     async def propose(alias: str) -> str:
@@ -256,16 +296,18 @@ async def test_draft_view_adapt_activate_and_discard(
         return proposal["id"]
 
     async def draft(proposal_id: str, action: str) -> dict[str, Any]:
-        with patch("custom_components.better_assist.admin.ConfigKind.reload"):
-            response = await hass.services.async_call(
-                DOMAIN,
-                "draft",
-                {"proposal_id": proposal_id, "action": action},
-                blocking=True,
-                return_response=True,
-                context=admin_ctx,
-            )
-        return response["proposal"]
+        response = await hass.services.async_call(
+            DOMAIN,
+            "draft",
+            {"proposal_id": proposal_id, "action": action},
+            blocking=True,
+            return_response=True,
+            context=admin_ctx,
+        )
+        proposal = response["proposal"]
+        if "save" in proposal:
+            proposal = await _browser_saves(hass, http, proposal, hass_admin_user.id)
+        return proposal
 
     # view: written (switched off), still pending; edited in the editor; activate keeps the edit
     first = await propose("Entwurf eins")
@@ -304,7 +346,6 @@ async def test_get_config_with_traces_and_editor_links(
     hass: HomeAssistant, config_files: Path, hass_admin_user: Any
 ) -> None:
     from datetime import UTC, datetime
-    from unittest.mock import patch
 
     from custom_components.better_assist.tools import editor_url
 

@@ -313,7 +313,10 @@
         "ed_answer": "Antwort zeigen",
         "ed_answer_expand": "Unter der Leiste aufklappen",
         "ed_answer_page": "Chat-Seite öffnen",
-        "entities": "Entitäten"
+        "entities": "Entitäten",
+        "when": "Wenn",
+        "only_if": "Nur wenn",
+        "then": "Dann"
       }
     }
   },
@@ -362,9 +365,9 @@
         "step": {
           "init": {
             "title": "{title}",
-            "description": "Grund: {reason}\n\n```diff\n{diff}\n```\n\nEs wurde noch nichts geschrieben. Übernimm die Änderung oder lehne sie ab.",
+            "description": "Grund: {reason}\n\n```diff\n{diff}\n```\n\nNoch ist nichts geschrieben. Freigeben kannst du sie auf der Better-Assist-Seite in der Seitenleiste (dein Browser speichert sie über den Editor von Home Assistant), oder hier ablehnen.",
             "menu_options": {
-              "approve": "Änderung übernehmen",
+              "approve": "So übernimmst du sie",
               "reject": "Ablehnen"
             }
           }
@@ -372,7 +375,8 @@
         "abort": {
           "failed": "Die Änderung wurde nicht übernommen: {error}",
           "not_loaded": "Better Assist ist nicht geladen.",
-          "gone": "Diesen Vorschlag gibt es nicht mehr (Better Assist wurde neu geladen oder er ist abgelaufen). Die Meldung wurde entfernt; bitte bei Bedarf neu anfragen."
+          "gone": "Diesen Vorschlag gibt es nicht mehr (Better Assist wurde neu geladen oder er ist abgelaufen). Die Meldung wurde entfernt; bitte bei Bedarf neu anfragen.",
+          "approve_in_page": "Öffne Better Assist in der Seitenleiste und gib den Vorschlag dort frei: Dein Browser speichert ihn über den Editor von Home Assistant. Better Assist schreibt selbst keine Konfigurationsdateien."
         }
       }
     },
@@ -417,6 +421,16 @@
         "action": {
           "name": "Aktion",
           "description": "view legt sie ausgeschaltet mit Entwurfs-Label an und liefert den Link zum Editor; activate legt sie bei Bedarf an und schaltet sie ein; discard verwirft sie (eine aktive Automation wird nie gelöscht)."
+        }
+      }
+    },
+    "saved": {
+      "name": "Gespeicherte Änderung abschließen",
+      "description": "Nachdem der Browser des Admins eine freigegebene Änderung über den Konfigurationseditor von Home Assistant gespeichert hat, wird der Vorschlag als übernommen markiert (nur Admins).",
+      "fields": {
+        "proposal_id": {
+          "name": "Vorschlag",
+          "description": "ID des gespeicherten Vorschlags."
         }
       }
     },

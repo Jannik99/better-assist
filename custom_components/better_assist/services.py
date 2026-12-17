@@ -50,6 +50,7 @@ from .preferences import (
 SERVICE_DECIDE = "decide"
 SERVICE_UNDO = "undo"
 SERVICE_DRAFT = "draft"
+SERVICE_SAVED = "saved"
 SERVICE_CONFIRM = "confirm"
 SERVICE_UNDO_LAST = "undo_last"
 SERVICE_ADMIN_MODE = "admin_mode"
@@ -123,6 +124,15 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise _failed(err) from err
         return {"proposal": proposal.public()}
 
+    async def saved(call: ServiceCall) -> ServiceResponse:
+        """The admin's browser saved a proposal through Home Assistant's config API."""
+        await _require_admin(hass, call)
+        try:
+            proposal = await _manager(hass).async_saved(call.data["proposal_id"], call.context)
+        except AdminError as err:
+            raise _failed(err) from err
+        return {"proposal": proposal.public()}
+
     async def confirm(call: ServiceCall) -> ServiceResponse:
         runtime = _runtime(hass)
         try:
@@ -161,6 +171,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 probatio.Required("action"): probatio.In(["view", "activate", "discard"]),
             }
         ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SAVED,
+        saved,
+        schema=probatio.Schema({probatio.Required("proposal_id"): str}),
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(

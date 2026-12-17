@@ -413,5 +413,20 @@ Buttons:
     `draft.url`;
   * `discard`: drop it; an automation that is switched on is never deleted.
 
+**Saving.** Better Assist writes no configuration files. When a button needs a file
+change (approve, undo, view, activate a draft that is off, discard a saved draft), the
+service returns the proposal still `pending` (or `applied`, for undo) with a `save`
+request:
+
+```json
+{"proposal": {"id": "…", "status": "pending", "save": {"method": "post", "path": "config/automation/config/1a2b…", "data": {…}}}}
+```
+
+Send it with the administrator's own login through Home Assistant's config API, like
+the automation editor does (`hass.callApi("POST", save.path, save.data)`, or
+`"DELETE"` without a body), then call `better_assist.saved {proposal_id}` and redraw
+with the proposal it returns. Without `save`, the proposal is already finished.
+*Settings → Repairs* can only reject a proposal.
+
 The event `better_assist_proposal` fires on every change of a proposal. After seven
 days a draft that is still off shows a notice under *Settings → Repairs*.

@@ -96,8 +96,29 @@ async def test_diagnostics_hide_url_credentials(
 ) -> None:
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     hass.config_entries.async_update_entry(
-        entry, data={**entry.data, "base_url": "https://user:secret@llm.test/v1"}
+        entry,
+        data={**entry.data, "base_url": "https://user:secret@llm.test/v1"},
+        options={**entry.options, "guest_users": ["a1b2c3d4"]},
     )
     data = await async_get_config_entry_diagnostics(hass, entry)
     assert "secret" not in data["data"]["base_url"]
     assert data["data"]["api_key"] == "**REDACTED**"
+    assert data["options"]["guest_users"] == "**REDACTED**"
+
+
+async def test_outside_text_stops_lists_media_and_remember(
+    hass: HomeAssistant, setup_integration: Any, hass_admin_user: Any
+) -> None:
+    from homeassistant.helpers import llm
+
+    from custom_components.better_assist.const import LLM_API_ID
+
+    from .test_llm_api import ctx
+
+    llm_context = ctx(hass_admin_user.id)
+    api = await llm.async_get_api(hass, LLM_API_ID, llm_context)
+    setup_integration.runtime_data.sessions.turn(llm_context.context).tainted = True
+    remember = await api.async_call_tool(
+        llm.ToolInput("remember_for_later", {"title": "Karte bauen"})
+    )
+    assert remember.data["error"] == "outside_text"

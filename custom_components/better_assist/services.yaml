@@ -28,6 +28,12 @@ draft:
             - view
             - activate
             - discard
+saved:
+  fields:
+    proposal_id:
+      required: true
+      selector:
+        text:
 confirm:
   fields:
     confirmation_id:

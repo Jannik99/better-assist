@@ -6,6 +6,37 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
+Changes from the HACS review.
+
+### Security
+- A search no longer tells the model which entities it may not use: it gets only their
+  number. Names, IDs and areas of unlabelled or "never" entities stay in the house.
+  Entities with the *display only* label are still listed.
+- `diagnose` no longer has the `errors` mode: the system log is never sent to the model.
+- After outside text was read, list changes, music search and notes for later do not
+  run in that request; the user asks again in a new message (switching still asks for a
+  yes, as before).
+- The built-in chat escapes every `<` and breaks up every `![` before rendering the
+  Markdown, so no image (inline, reference style or nested HTML) loads from answer text.
+- Diagnostics redact the user IDs of guests.
+
+### Changed
+- Better Assist writes no configuration files any more. Approving a proposal (and undo,
+  saving a draft, activating or discarding it) returns a `save` request; the
+  administrator's browser saves it through Home Assistant's own config API, then calls
+  the new action `better_assist.saved`. *Settings → Repairs* can only reject proposals.
+  Chat cards of other projects need this step (see `docs/chat-cards.md`).
+- *Always ask for these domains* is empty by default: locks and alarm panels are never
+  operated anyway.
+
+### Fixed
+- The proposal card shows the *when / only if / then* summary instead of
+  `[object Object]`.
+- README: locks and alarm panels cannot be operated (the FAQ said otherwise), the
+  instructions are English, the system log is not read.
+
 ## [1.0.0] - 2026-12-09
 
 First public release.
@@ -37,5 +68,6 @@ First public release.
   icon.
 - Security policy (`SECURITY.md`) with the threat model and how to report a problem.
 
-[Unreleased]: https://github.com/Jannik99/better-assist/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Jannik99/better-assist/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Jannik99/better-assist/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Jannik99/better-assist/releases/tag/v1.0.0

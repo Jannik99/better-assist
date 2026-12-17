@@ -23,11 +23,12 @@ message, any OpenAI-compatible model, and the assistant only ever sees what you 
   Labels decide whether it may read the full state, only a coarse state, only show a
   card, or nothing at all.
 * **Safe to act.** Every action is checked against the user's role and the entity's
-  label. Locks, alarm panels, garage doors, many devices at once and high heating
-  targets need a yes first. "Undo that" restores the previous state.
-* **Hard to trick.** Text from outside (to-do items, logs) is passed to the model as
-  marked data. After such text was read, every action needs a yes, and this cannot be
-  switched off.
+  label. Garage doors, many devices at once and high heating targets need a yes first;
+  locks and alarm panels are never operated. "Undo that" restores the previous state.
+* **Hard to trick.** Text from outside (to-do items, media titles, web results) is
+  passed to the model as marked data. After such text was read, nothing runs without
+  the user: switching needs a yes, list changes, music and notes need a new request.
+  This cannot be switched off.
 * **Useful beyond switching.** Key figures and energy, weather, to-do lists, music,
   "why did this happen?", tasks for later ("tell me when the washing machine is done"),
   personal preferences, automations and scenes from a description.
@@ -152,7 +153,7 @@ settings; each agent has its own settings (⚙ next to the agent).
 | No label | nothing |
 
 People, device trackers, zones, calendars, locks, alarm panels and updates are never
-readable, whatever their labels say. With *display only* they can be shown as cards,
+readable, whatever their labels say. Locks and alarm panels are never operated either. With *display only* they can be shown as cards,
 for example a car's location on a map. Cameras and pictures are never shown.
 
 ### Roles
@@ -177,12 +178,12 @@ supports search.
 
 | Setting | Default |
 | --- | --- |
-| Always ask for these domains | locks, alarm panels |
+| Always ask for these domains | none (locks and alarm panels are never operated) |
 | Always ask for garage doors and gates | on |
 | Always ask for entities with these labels | none |
 | Ask from this many entities at once | 10 |
 | Ask when heating above | 24 °C |
-| After text from outside was read | always (cannot be switched off) |
+| After text from outside was read | always (cannot be switched off); list changes, music and notes do not run at all, the user asks again in a new message |
 
 Answer by voice ("yes" / "no") or with a tap in a chat card. Questions expire after 60
 seconds.
@@ -194,7 +195,7 @@ read the configuration of …"). Administrators allow it for this conversation, 
 for good (sets the privacy label, undo for 24 hours) or decline; the assistant then
 reads it and answers. Other users can ask an administrator, who gets a push with
 *Allow (this time)* / *No* in the Home Assistant app. The model only learns that locked
-things exist, never what they are. Details: [docs/chat-cards.md](docs/chat-cards.md#access-requests-may-i-read-this).
+things exist (a search returns only how many match), never what they are. Details: [docs/chat-cards.md](docs/chat-cards.md#access-requests-may-i-read-this).
 
 ### How answers look
 
@@ -225,13 +226,16 @@ sent as your reply. Writing something else always works. Details:
 ### Admin tools
 
 Administrators can let the assistant read automations, scripts and scenes (with
-their latest runs and a link to the editor), diagnose log errors and repairs, and
-propose changes. **Nothing is written by the assistant:**
-every proposal shows up in *Settings → Repairs* (and in a chat card) with its diff,
-where you apply or reject it. Applied changes can be undone for 24 hours.
+their latest runs and a link to the editor), look at repairs, failed integrations and
+the configuration check, and propose changes. The system log is never sent to the
+model. **Better Assist writes no configuration files:** every proposal shows up in a
+chat card (and in *Settings → Repairs*) with its diff. When an administrator approves
+it in the chat, their browser saves it through Home Assistant's own editor API, the
+same way the automation editor does. Applied changes can be undone for 24 hours the
+same way. In *Repairs* you can only reject a proposal.
 
 New automations described in a sentence ("turn on the hallway light when someone comes
-home after dark") come with a short *when / only if / then* summary. *View* creates
+home after dark") come with a short *when / only if / then* summary. *View* saves
 them switched off with a draft label and opens the editor; *Activate* switches them on
 and keeps your edits. Drafts left for seven days show a notice under Repairs.
 
@@ -273,8 +277,9 @@ the answer and the activity shows it.
 
 | Action | What it does |
 |---|---|
-| `better_assist.decide` | Apply or reject a change the assistant proposed (administrators only) |
-| `better_assist.undo` | Restore the configuration before an applied proposal (24 hours, administrators only) |
+| `better_assist.decide` | Reject a change the assistant proposed, or prepare it for saving: the response carries the request (`save`) that the administrator's browser sends to Home Assistant's config API (administrators only) |
+| `better_assist.saved` | Finish a change after the browser saved it through Home Assistant's config API (administrators only) |
+| `better_assist.undo` | Prepare restoring the configuration before an applied proposal, saved the same way (24 hours, administrators only) |
 | `better_assist.draft` | View, activate or discard a drafted automation or scene (administrators only) |
 | `better_assist.confirm` | Answer a question before acting (only the person who was asked, 60 seconds) |
 | `better_assist.undo_last` | Bring the devices last switched in a conversation back to their earlier state |
@@ -339,14 +344,14 @@ agent; then it sends `reasoning_effort: "high"` (models without reasoning ignore
 the server may reject it). The activity record shows what it looked at, which tools it
 used, how long each step took and what it cost.
 
-**Can it lock my door?** Only if a lock is labelled and the user's role allows it, and
-only after a yes.
+**Can it lock my door?** No. Locks and alarm panels are never read or operated, whatever
+their labels say. With *display only* they can be shown as a card.
 
 **Why can't it see my new automation?** New items get no privacy label. Add one, or set
 labels for new items in the options.
 
-**Which languages?** The instructions are German for German requests and English for
-all others; the model answers in the user's language.
+**Which languages?** The fixed instructions are English; the model answers in the
+user's language. Persona and answer style can be translated per agent.
 
 **How do I remove it?** Delete the integration entry, remove it in HACS and restart.
 Labels created by the setup stay; delete them under *Settings → Labels*.

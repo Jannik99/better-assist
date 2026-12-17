@@ -53,7 +53,7 @@ async def test_display_only(hass: HomeAssistant, display: None, hass_admin_user:
 async def test_access_marker(hass: HomeAssistant, display: None, hass_admin_user: Any) -> None:
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
     search = await api.async_call_tool(llm.ToolInput("get_state", {"search": "tresor"}))
-    assert search.data["no_access"][0]["entity_id"] == "switch.tresor"
+    assert search.data["no_access"] == 1  # a count only, never names or IDs
     marker = await api.async_call_tool(
         llm.ToolInput(
             "show", {"kind": "access", "entity_ids": ["switch.tresor", "light.flur_decke"]}
@@ -249,14 +249,19 @@ async def test_lists(hass: HomeAssistant, setup_integration: Any, hass_admin_use
     await _entity(hass, "todo.familie", "3", {"friendly_name": "Familie"}, {"share_coarse"})
     api = await llm.async_get_api(hass, LLM_API_ID, ctx(hass_admin_user.id))
     assert "lists" in {tool.name for tool in api.tools}
-    items = await api.async_call_tool(
-        llm.ToolInput("lists", {"entity_id": "todo.einkauf", "action": "items"})
-    )
-    assert items.data["items"] == ["Milch"]
     added = await api.async_call_tool(
         llm.ToolInput("lists", {"entity_id": "todo.familie", "action": "add", "item": ["Brot"]})
     )
     assert added.data["done"][0]["items"] == ["Brot"]
+    items = await api.async_call_tool(
+        llm.ToolInput("lists", {"entity_id": "todo.einkauf", "action": "items"})
+    )
+    assert items.data["items"] == ["Milch"]
+    # The items are outside text: no more changes in this request (a new message may).
+    stopped = await api.async_call_tool(
+        llm.ToolInput("lists", {"entity_id": "todo.einkauf", "action": "add", "item": ["Eis"]})
+    )
+    assert stopped.error and stopped.data["error"] == "outside_text"
     secret = await api.async_call_tool(
         llm.ToolInput("lists", {"entity_id": "todo.familie", "action": "items"})
     )
@@ -265,4 +270,4 @@ async def test_lists(hass: HomeAssistant, setup_integration: Any, hass_admin_use
         llm.ToolInput("lists", {"entity_id": "todo.later", "action": "items"})
     )
     assert hidden.error and hidden.data["error"] == "not_released"
-    assert [call.service for call in calls] == ["get_items", "add_item"]
+    assert [call.service for call in calls] == ["add_item", "get_items"]

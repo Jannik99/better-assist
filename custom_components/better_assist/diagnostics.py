@@ -8,10 +8,11 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_API_KEY, CONF_BASE_URL
+from .const import CONF_API_KEY, CONF_BASE_URL, CONF_GUEST_USERS
 from .models import BetterAssistConfigEntry
 
-TO_REDACT = {CONF_API_KEY}
+# The API key and Home Assistant user IDs (guests) never go into diagnostics.
+TO_REDACT = {CONF_API_KEY, CONF_GUEST_USERS}
 _USERINFO = re.compile(r"//[^/@]+@")
 
 
@@ -23,7 +24,7 @@ async def async_get_config_entry_diagnostics(
     privacy = runtime.policy.privacy_map(hass)
     return {
         "data": _redact_url(async_redact_data(dict(entry.data), TO_REDACT)),
-        "options": dict(entry.options),
+        "options": async_redact_data(dict(entry.options), TO_REDACT),
         "subentries": [
             {"type": sub.subentry_type, "title": sub.title, "data": dict(sub.data)}
             for sub in entry.subentries.values()

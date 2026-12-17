@@ -115,7 +115,9 @@ async def test_question_rules(hass: HomeAssistant, setup_integration: Any) -> No
     turn = sessions.start_turn(Context(user_id="u"), "c")
     lock = PlannedCall("lock.door", "Door", "lock", "unlock", {})
     light = PlannedCall("light.flur_decke", "Flur", "light", "turn_on", {})
-    assert sessions.reasons([lock], turn, {}) == ["domain:lock"]
+    # No domain by default (locks are never operated anyway); a chosen domain asks.
+    assert sessions.reasons([lock], turn, {}) == []
+    assert sessions.reasons([lock], turn, {"confirm_domains": ["lock"]}) == ["domain:lock"]
     assert sessions.reasons([light], turn, {}) == []
     assert sessions.reasons([light] * 10, turn, {}) == ["many"]
     hass.states.async_set("cover.garage", "closed", {"device_class": "garage"})

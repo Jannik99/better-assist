@@ -213,11 +213,13 @@ export const ICONS = {
   thorough: "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z",
 };
 
-/** Model text may not load images: a picture URL could carry data to another site. */
-export const noImages = (text) =>
-  String(text || "")
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<img\b[^>]*>/gi, "");
+/**
+ * Model text may not load images: a picture URL could carry data to another site.
+ * Every "<" is escaped (no HTML at all, so no <img>, however nested) and every "![" is
+ * broken up (no inline or reference-style Markdown image). Links stay links: they only
+ * load when tapped.
+ */
+export const noImages = (text) => String(text || "").replace(/</g, "&lt;").replace(/!\[/g, "!\\[");
 
 export const svg = (path) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"></path></svg>`;
@@ -557,7 +559,16 @@ export class ChatRenderer {
       box.replaceChildren();
       box.append(el("h3", {}, `${t.proposal}: ${proposal.title || proposal.entity_id || ""}`));
       if (proposal.reason) box.append(el("div", {}, proposal.reason));
-      if (proposal.summary) box.append(el("div", { class: "muted" }, proposal.summary));
+      const summary = proposal.summary;
+      if (summary && typeof summary === "object") {
+        for (const key of ["when", "only_if", "then"]) {
+          if (summary[key]) {
+            box.append(el("div", { class: "muted" }, `${t[key] || key}: ${summary[key]}`));
+          }
+        }
+      } else if (summary) {
+        box.append(el("div", { class: "muted" }, String(summary)));
+      }
       for (const warning of proposal.warnings || []) {
         box.append(el("div", { class: "muted" }, `⚠ ${warning}`));
       }
@@ -571,10 +582,15 @@ export class ChatRenderer {
       const run = (service, data) => async () => {
         buttons.querySelectorAll("button").forEach((button) => (button.disabled = true));
         try {
-          const next = await api.proposal(this.hass, service, {
-            proposal_id: proposal.id || show.proposal_id,
-            ...data,
-          });
+          const id = proposal.id || show.proposal_id;
+          let next = await api.proposal(this.hass, service, { proposal_id: id, ...data });
+          if (next?.save) {
+            // Better Assist writes no files: this admin's browser saves through Home
+            // Assistant's own config API (like the automation editor), then reports back.
+            const { method, path, data: body } = next.save;
+            await this.hass.callApi(method === "delete" ? "DELETE" : "POST", path, body || undefined);
+            next = await api.proposal(this.hass, "saved", { proposal_id: id });
+          }
           draw(next || proposal);
         } catch (err) {
           buttons.querySelectorAll("button").forEach((button) => (button.disabled = false));

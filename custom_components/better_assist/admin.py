@@ -28,7 +28,7 @@ import re
 from typing import Any
 import uuid
 
-from homeassistant.const import CONF_ID, SERVICE_RELOAD
+from homeassistant.const import CONF_ID
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -39,10 +39,9 @@ from homeassistant.helpers import (
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
-from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.yaml import dump, load_yaml
 
-from .const import DOMAIN, DRAFT_DAYS, DRAFT_LABEL_NAME, EVENT_PROPOSAL, LOGGER
+from .const import DOMAIN, DRAFT_DAYS, DRAFT_LABEL_NAME, EVENT_PROPOSAL
 
 STORAGE_VERSION = 1
 UNDO_HOURS = 24
@@ -102,11 +101,6 @@ class ConfigKind:
         if data is None:
             return {} if self.keyed else []
         return data
-
-    def write(self, hass: HomeAssistant, data: Any) -> None:
-        """Write the file atomically (executor)."""
-        contents = dump(data)
-        write_utf8_file_atomic(hass.config.path(self.path), contents)
 
     def get(self, data: Any, key: str) -> dict[str, Any] | None:
         """Return one item without its id."""
@@ -168,16 +162,6 @@ class ConfigKind:
             ):
                 message += f"; e.g. {example}"
             raise AdminError(message) from err
-
-    async def reload(self, hass: HomeAssistant, key: str, deleted: bool) -> None:
-        """Reload the domain; remove the registry entry of a deleted item."""
-        if deleted:
-            registry = er.async_get(hass)
-            if entity_id := registry.async_get_entity_id(self.domain, self.platform, key):
-                registry.async_remove(entity_id)
-            return
-        data = {CONF_ID: key} if self.domain == "automation" else {}
-        await hass.services.async_call(self.domain, SERVICE_RELOAD, data, blocking=True)
 
 
 KINDS: dict[str, ConfigKind] = {
@@ -365,6 +349,8 @@ class Proposal:
     draft_entity_id: str | None = None
     draft_created: str | None = None
     adapted: bool = False
+    # A change the approving administrator's browser still has to save (see _plan).
+    saving: dict[str, Any] | None = None
 
     def public(self, *, masked: Callable[[Any], Any] | None = None) -> dict[str, Any]:
         """The proposal as shown to UIs (or, masked, to the model)."""
@@ -392,6 +378,13 @@ class Proposal:
             if self.draft_created
             else None,
             "adapted": self.adapted or None,
+            "save": {
+                "method": self.saving["method"],
+                "path": self.saving["path"],
+                "data": self.saving["target"],
+            }
+            if self.saving and not masked
+            else None,
         }
         data = {key: value for key, value in data.items() if value not in (None, "")}
         return masked(data) if masked else data
@@ -695,7 +688,13 @@ class AdminManager:
     async def async_decide(
         self, proposal_id: str, approve: bool, context: Context, via: str | None = None
     ) -> Proposal:
-        """Apply or reject a pending proposal (caller checked the user is an admin)."""
+        """Reject a pending proposal, or prepare it for saving (caller checked: admin).
+
+        Better Assist never writes configuration files itself. An approval returns the
+        proposal with ``saving``: the approving administrator's browser saves it through
+        Home Assistant's own config API (like the automation editor), then calls
+        ``async_saved``. A restart needs no file and runs right away.
+        """
         proposal = self.get(proposal_id)
         if proposal.status != STATUS_PENDING:
             raise AdminError(f"proposal is {proposal.status}")
@@ -703,43 +702,33 @@ class AdminManager:
             return await self.async_draft(
                 proposal_id, "activate" if approve else "discard", context
             )
-        proposal.decided_by = context.user_id
-        proposal.decided_at = dt_util.utcnow().isoformat()
-        ir.async_delete_issue(self.hass, DOMAIN, _issue_id(proposal.id))
         if not approve:
+            self._decided(proposal, context)
             proposal.status = STATUS_REJECTED
             self.add_log("rejected", proposal.title, context, proposal_id=proposal.id, via=via)
-        else:
-            try:
-                await self._apply(proposal, proposal.before, proposal.after)
-            except AdminError as err:
-                proposal.status = STATUS_FAILED
-                proposal.error = str(err)
-                self.add_log("failed", proposal.title, context, proposal_id=proposal.id)
-                self._finish(proposal, context)
-                raise
+            self._finish(proposal, context)
+            return proposal
+        if proposal.action == ACTION_RESTART:
+            self._decided(proposal, context)
             proposal.status = STATUS_APPLIED
-            await self._label_new(proposal)
             self.add_log("applied", proposal.title, context, proposal_id=proposal.id, via=via)
-        self._finish(proposal, context)
-        if approve and proposal.action == ACTION_RESTART:
+            self._finish(proposal, context)
             if self._store is not None:
                 await self._store.async_save(self._data())
             await self.hass.services.async_call("homeassistant", "restart", context=context)
+            return proposal
+        await self._plan(proposal, "approve", proposal.before, proposal.after, via)
         return proposal
 
     async def async_undo(self, proposal_id: str, context: Context) -> Proposal:
-        """Restore the configuration before an applied proposal (24 h)."""
+        """Prepare restoring the configuration before an applied proposal (24 h)."""
         proposal = self.get(proposal_id)
         until = proposal.undo_until
         if proposal.status != STATUS_APPLIED or until is None:
             raise AdminError("this change cannot be undone")
         if dt_util.utcnow().isoformat() > until:
             raise AdminError("undo time is over (24 h)")
-        await self._apply(proposal, proposal.after, proposal.before)
-        proposal.status = STATUS_UNDONE
-        self.add_log("undone", proposal.title, context, proposal_id=proposal.id)
-        self._finish(proposal, context)
+        await self._plan(proposal, "undo", proposal.after, proposal.before)
         return proposal
 
     # -------------------------------------------------------------- drafts
@@ -752,71 +741,120 @@ class AdminManager:
         if proposal.kind != "automation" or proposal.action != ACTION_CREATE:
             if action == "view":
                 raise AdminError("only new automations can be drafts")
-            if action == "activate":
-                return await self.async_decide(proposal_id, True, context, via="card")
-            return await self.async_decide(proposal_id, False, context, via="card")
+            return await self.async_decide(proposal_id, action == "activate", context, via="card")
         kind = KINDS["automation"]
         key = str(proposal.key)
         if action == "view":
             if not proposal.draft_created:
-                # Created switched off: no trigger may fire between reload and turn-off.
-                await self._apply(
-                    proposal, None, {**(proposal.after or {}), "initial_state": False}
+                # Created switched off: no trigger may fire between saving and turn-off.
+                await self._plan(
+                    proposal, "view", None, {**(proposal.after or {}), "initial_state": False}
                 )
-                proposal.draft_created = dt_util.utcnow().isoformat()
-                proposal.draft_entity_id = self._entity_id(kind, key)
-                if proposal.draft_entity_id:
-                    await self._turn(proposal.draft_entity_id, False, context)
-                await self._label_new(proposal, draft=True)
-                self.add_log("drafted", proposal.title, context, proposal_id=proposal.id)
-                self._finish(proposal, context)
             return proposal
+        if action == "activate":
+            if not proposal.draft_created:
+                await self._plan(proposal, "activate", None, proposal.after)
+                return proposal
+            data = await self.hass.async_add_executor_job(kind.read, self.hass)
+            current = kind.get(data, key)
+            if current is None:
+                self._decided(proposal, context)
+                proposal.status = STATUS_FAILED
+                proposal.error = "the draft was deleted meanwhile"
+                self._finish(proposal, context)
+                raise AdminError(proposal.error)
+            if current.get("initial_state") is False:
+                # Only the draft was off from the start; the automation is not.
+                cleaned = {k: v for k, v in current.items() if k != "initial_state"}
+                await self._plan(proposal, "activate", current, cleaned)
+                return proposal
+            await self._activated(proposal, current, context)
+            return proposal
+        if proposal.draft_created:
+            data = await self.hass.async_add_executor_job(kind.read, self.hass)
+            current = kind.get(data, key)
+            entity_id = self._entity_id(kind, key)
+            state = self.hass.states.get(entity_id) if entity_id else None
+            if state is not None and state.state == "on":
+                raise AdminError("the draft is switched on; delete it in the editor")
+            if current is not None:
+                await self._plan(proposal, "discard", current, None)
+                return proposal
+        self._discarded(proposal, context)
+        return proposal
+
+    async def async_saved(self, proposal_id: str, context: Context) -> Proposal:
+        """The browser saved the change through Home Assistant: finish it."""
+        proposal = self.get(proposal_id)
+        saving = proposal.saving
+        if not saving:
+            raise AdminError("nothing to save for this proposal")
+        kind = KINDS[str(proposal.kind)]
+        key = str(proposal.key)
+        data = await self.hass.async_add_executor_job(kind.read, self.hass)
+        current = kind.get(data, key)
+        target = saving.get("target")
+        if (current is None) != (target is None):
+            raise AdminError("the change was not saved; try again")
+        proposal.saving = None
+        op = saving["op"]
+        via = saving.get("via") or "card"
+        if op == "approve":
+            self._decided(proposal, context)
+            proposal.status = STATUS_APPLIED
+            await self._label_new(proposal)
+            self.add_log("applied", proposal.title, context, proposal_id=proposal.id, via=via)
+        elif op == "undo":
+            proposal.status = STATUS_UNDONE
+            self.add_log("undone", proposal.title, context, proposal_id=proposal.id)
+        elif op == "view":
+            proposal.draft_created = dt_util.utcnow().isoformat()
+            proposal.draft_entity_id = self._entity_id(kind, key)
+            if proposal.draft_entity_id:
+                await self._turn(proposal.draft_entity_id, False, context)
+            await self._label_new(proposal, draft=True)
+            self.add_log("drafted", proposal.title, context, proposal_id=proposal.id)
+        elif op == "activate":
+            await self._activated(proposal, current, context)
+            return proposal
+        else:
+            self._discarded(proposal, context)
+            return proposal
+        self._finish(proposal, context)
+        return proposal
+
+    async def _activated(
+        self, proposal: Proposal, current: dict[str, Any] | None, context: Context
+    ) -> None:
+        kind = KINDS["automation"]
+        key = str(proposal.key)
+        self._decided(proposal, context)
+        ir.async_delete_issue(self.hass, DOMAIN, _draft_issue_id(proposal.id))
+        if current is not None and current != proposal.after:
+            # The user changed it in the editor: that version counts.
+            proposal.adapted = True
+            proposal.after = current
+            proposal.diff = make_diff(None, current)
+        entity_id = self._entity_id(kind, key)
+        if entity_id:
+            await self._turn(entity_id, True, context)
+        proposal.draft_entity_id = entity_id
+        await self._label_new(proposal)
+        proposal.status = STATUS_APPLIED
+        self.add_log("applied", proposal.title, context, proposal_id=proposal.id, via="card")
+        self._finish(proposal, context)
+
+    def _discarded(self, proposal: Proposal, context: Context) -> None:
+        self._decided(proposal, context)
+        ir.async_delete_issue(self.hass, DOMAIN, _draft_issue_id(proposal.id))
+        proposal.status = STATUS_REJECTED
+        self.add_log("rejected", proposal.title, context, proposal_id=proposal.id, via="card")
+        self._finish(proposal, context)
+
+    def _decided(self, proposal: Proposal, context: Context) -> None:
         proposal.decided_by = context.user_id
         proposal.decided_at = dt_util.utcnow().isoformat()
         ir.async_delete_issue(self.hass, DOMAIN, _issue_id(proposal.id))
-        ir.async_delete_issue(self.hass, DOMAIN, _draft_issue_id(proposal.id))
-        if action == "activate":
-            if not proposal.draft_created:
-                await self._apply(proposal, None, proposal.after)
-            else:
-                data = await self.hass.async_add_executor_job(kind.read, self.hass)
-                current = kind.get(data, key)
-                if current is None:
-                    proposal.status = STATUS_FAILED
-                    proposal.error = "the draft was deleted meanwhile"
-                    self._finish(proposal, context)
-                    raise AdminError(proposal.error)
-                if current.get("initial_state") is False:
-                    # Only the draft was off from the start; the automation is not.
-                    cleaned = {k: v for k, v in current.items() if k != "initial_state"}
-                    await self._apply(proposal, current, cleaned)
-                    current = cleaned
-                if current != proposal.after:
-                    # The user changed it in the editor: that version counts.
-                    proposal.adapted = True
-                    proposal.after = current
-                    proposal.diff = make_diff(None, current)
-            entity_id = self._entity_id(kind, key)
-            if entity_id:
-                await self._turn(entity_id, True, context)
-            proposal.draft_entity_id = entity_id
-            await self._label_new(proposal)
-            proposal.status = STATUS_APPLIED
-            self.add_log("applied", proposal.title, context, proposal_id=proposal.id, via="card")
-        else:
-            if proposal.draft_created:
-                data = await self.hass.async_add_executor_job(kind.read, self.hass)
-                current = kind.get(data, key)
-                entity_id = self._entity_id(kind, key)
-                state = self.hass.states.get(entity_id) if entity_id else None
-                if state is not None and state.state == "on":
-                    raise AdminError("the draft is switched on; delete it in the editor")
-                if current is not None:
-                    await self._apply(proposal, current, None)
-            proposal.status = STATUS_REJECTED
-            self.add_log("rejected", proposal.title, context, proposal_id=proposal.id, via="card")
-        self._finish(proposal, context)
-        return proposal
 
     @callback
     def _entity_id(self, kind: ConfigKind, key: str) -> str | None:
@@ -862,32 +900,33 @@ class AdminManager:
         )
         self._notify()
 
-    async def _apply(
+    async def _plan(
         self,
         proposal: Proposal,
+        op: str,
         expected: dict[str, Any] | None,
         target: dict[str, Any] | None,
+        via: str | None = None,
     ) -> None:
-        """Write `target` if the current config still equals `expected`."""
-        if proposal.action == ACTION_RESTART:
-            return
+        """Check a change and hand it to the browser, which saves it through HA's config API.
+
+        Nothing is written here: Home Assistant's own editor API saves the file (with its
+        lock) and reloads. ``saving`` holds the request until ``async_saved``.
+        """
         kind = KINDS[str(proposal.kind)]
         key = str(proposal.key)
         if target is not None:
             await kind.validate(self.hass, key, target)
-
-        def _write() -> None:
-            data = kind.read(self.hass)
-            if kind.get(data, key) != expected:
-                raise AdminError("the configuration was changed meanwhile; propose again")
-            kind.put(data, key, target)
-            kind.write(self.hass, data)
-
-        await self.hass.async_add_executor_job(_write)
-        try:
-            await kind.reload(self.hass, key, deleted=target is None)
-        except HomeAssistantError as err:
-            LOGGER.warning("Reload after change failed: %s", err)
+        data = await self.hass.async_add_executor_job(kind.read, self.hass)
+        if kind.get(data, key) != expected:
+            raise AdminError("the configuration was changed meanwhile; propose again")
+        proposal.saving = {
+            "op": op,
+            "via": via,
+            "target": target,
+            "method": "delete" if target is None else "post",
+            "path": f"config/{kind.domain}/config/{key}",
+        }
 
     @callback
     def pending(self) -> list[Proposal]:

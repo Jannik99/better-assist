@@ -204,7 +204,8 @@ DEFAULT_OPTIONS: Final = {
     CONF_CHAT_CONVERSATIONS: 50,
     CONF_CHAT_MESSAGES: 1000,
     CONF_ADMIN_SWITCH: False,
-    CONF_CONFIRM_DOMAINS: ["lock", "alarm_control_panel"],
+    # Locks and alarm panels are never operated at all (NEVER_DOMAINS).
+    CONF_CONFIRM_DOMAINS: [],
     CONF_CONFIRM_GARAGE: True,
     CONF_CONFIRM_LABELS: [],
     CONF_CONFIRM_COUNT: 10,

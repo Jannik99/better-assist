@@ -17,6 +17,9 @@
     },
     "admin_mode": {
       "service": "mdi:shield-account"
+    },
+    "saved": {
+      "service": "mdi:content-save-check-outline"
     }
   }
 }

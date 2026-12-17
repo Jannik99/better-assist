@@ -295,6 +295,21 @@ class BetterAssistTool(llm.Tool):
         """This turn read text from outside: actions afterwards need a "yes"."""
         self.runtime.sessions.turn(llm_context.context).tainted = True
 
+    def _outside_text_stop(self, llm_context: llm.LLMContext) -> llm.ToolResult | None:
+        """After outside text, actions without a confirmation card do not run.
+
+        The user's own next message is the "yes": the model tells the user what it would
+        do, and nothing happens until the user asks for it again.
+        """
+        if not self.runtime.sessions.turn(llm_context.context).tainted:
+            return None
+        return _error(
+            "outside_text",
+            "text from outside was read in this request, so this action does not run. "
+            "Tell the user what you would do and that they can ask for it again in a new "
+            "message.",
+        )
+
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: llm.LLMContext
     ) -> llm.ToolResult:
@@ -1068,6 +1083,8 @@ class ListsTool(BetterAssistTool):
         action = args["action"]
         if lists[entity_id] != "full" and action != "add":
             return _error("coarse", "this list only takes new items", entity_id=entity_id)
+        if action != "items" and (stop := self._outside_text_stop(llm_context)):
+            return stop
         if action == "items":
             response = await hass.services.async_call(
                 "todo",
@@ -1188,6 +1205,8 @@ class MediaTool(BetterAssistTool):
         )
         if entity_id not in players:
             return _error("no_search", "name a player that supports search", players=players)
+        if stop := self._outside_text_stop(llm_context):
+            return stop
         search: dict[str, Any] = {ATTR_ENTITY_ID: entity_id, "search_query": args["query"]}
         if media_type := args.get("media_type"):
             search["media_content_type"] = media_type
@@ -1440,6 +1459,8 @@ class RememberTool(BetterAssistTool):
         todo_list = self.policy.remember_list
         if not todo_list or hass.states.get(todo_list) is None:
             return _error("no_list", "no 'for later' list is configured")
+        if stop := self._outside_text_stop(llm_context):
+            return stop
         data: dict[str, Any] = {ATTR_ENTITY_ID: todo_list, "item": args["title"]}
         if args.get("details"):
             data["description"] = args["details"]
@@ -1718,12 +1739,12 @@ class DiagnoseTool(_AdminTool):
 
     name = TOOL_DIAGNOSE
     description = (
-        "Diagnose Home Assistant (administrators). what: errors (recent log errors and "
-        "warnings), repairs (open repair issues), integrations (entries that failed), "
-        "check (configuration check)."
+        "Diagnose Home Assistant (administrators). what: repairs (open repair issues), "
+        "integrations (entries that failed), check (configuration check). The system log "
+        "is not available: point to Settings → System → Logs."
     )
     parameters = probatio.Schema(
-        {probatio.Required("what"): probatio.In(["errors", "repairs", "integrations", "check"])}
+        {probatio.Required("what"): probatio.In(["repairs", "integrations", "check"])}
     )
     annotations = llm.ToolAnnotations(
         read_only=True, destructive=False, idempotent=True, open_world=False
@@ -1739,23 +1760,7 @@ class DiagnoseTool(_AdminTool):
             return _error("not_allowed", str(err))
         what = args["what"]
         result: dict[str, Any]
-        if what == "errors":
-            self._taint(llm_context)
-            handler = hass.data.get("system_log")
-            records = handler.records.to_list() if handler is not None else []
-            result = {
-                "untrusted": True,
-                "errors": [
-                    {
-                        "level": record.get("level"),
-                        "source": record.get("name"),
-                        "message": clean_text(str((record.get("message") or [""])[0]), 300),
-                        "count": record.get("count"),
-                    }
-                    for record in records[:15]
-                ],
-            }
-        elif what == "repairs":
+        if what == "repairs":
             result = {
                 "repairs": [
                     {
@@ -2172,20 +2177,22 @@ def locked_catalog(
     readable: Container[str],
     query: str,
     limit: int = 25,
-) -> dict[str, list[dict[str, Any]]]:
-    """Entities that match a search but cannot be read: name, area, ID and level only.
+) -> dict[str, Any]:
+    """Entities that match a search but cannot be read.
 
-    "show_only": the model may show them as cards (values stay on the screen).
-    "no_access": it may only tell the user and mark them with show kind "access".
+    "show_only": entities with the display label (name, area, ID; never a value): the
+    model may show them as cards.
+    "no_access": only how many other entities match. Their names, IDs and areas never go
+    to the model (they may be unlabelled or labelled "never").
     """
     words = [word for word in query.casefold().split() if word]
     if not words:
         return {}
     registry = er.async_get(hass)
     areas = ar.async_get(hass)
-    may_show = _may_show(hass, policy)
-    found: dict[str, list[dict[str, Any]]] = {}
-    count = 0
+    levels = policy.all_levels(hass)
+    shown: list[dict[str, Any]] = []
+    locked = 0
     for state in hass.states.async_all():
         if state.entity_id in readable or len(Policy.allowed_levels(state.entity_id)) == 1:
             continue
@@ -2198,17 +2205,24 @@ def locked_catalog(
         text = haystack(state.entity_id, str(state.name), area.name if area else None)
         if not all(word in text for word in words):
             continue
+        if levels.get(state.entity_id) != "display":
+            locked += 1
+            continue
+        if len(shown) >= limit:
+            continue
         hit: dict[str, Any] = {
             "entity_id": state.entity_id,
             "name": state.name,
-            "level": policy.privacy(hass, state.entity_id, entry),
+            "level": "display",
         }
         if area:
             hit["area"] = area.name
-        found.setdefault("show_only" if may_show(state.entity_id) else "no_access", []).append(hit)
-        count += 1
-        if count >= limit:
-            break
+        shown.append(hit)
+    found: dict[str, Any] = {}
+    if shown:
+        found["show_only"] = shown
+    if locked:
+        found["no_access"] = locked
     return found
 
 

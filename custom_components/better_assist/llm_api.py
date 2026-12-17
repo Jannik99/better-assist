@@ -137,9 +137,9 @@ _BLOCK_TOOL_LINES = {
         '"then": "…"} in a few words.'
     ),
     TOOL_DIAGNOSE: (
-        '- diagnose {"what": "errors|repairs|integrations|check"}: log errors, repair '
-        'issues, failed integrations, configuration check. Then "more": true. Explain '
-        "causes briefly and suggest fixes."
+        '- diagnose {"what": "repairs|integrations|check"}: repair issues, failed '
+        'integrations, configuration check. Then "more": true. Explain causes briefly and '
+        "suggest fixes. You cannot read the system log: point to Settings → System → Logs."
     ),
     TOOL_REQUEST: (
         '- request_access {"entity_id": "…" | ["…"], "what": "state|history|config", '
@@ -239,13 +239,10 @@ _ACCESS_NOTE = (
     "- If the user asks about something not in <home>, search first with get_state "
     '{"search": "…"} (one keyword, "more": true) before saying it does not exist. The '
     'search lists under "show_only" entities you may only show (you do not know their '
-    'values: show them) and under "no_access" entities you may not use. If the user '
-    'asks about one, say briefly "I have no access to that" (optionally with the '
-    'level) and add "show": [{"kind": "access", "entity_ids": ["…"], "level": '
-    '"full|coarse|display"}] with the level you need to answer: full to read (lists: '
-    "read and edit), coarse for the state only (lists: add only), display only if a "
-    "card is enough. An administrator can release it there; you cannot release "
-    "anything."
+    'values: show them). "no_access" is only a count of matching entities that are not '
+    "shared with you: you do not know which ones. Then say briefly that this is not "
+    "shared with you and that an administrator can share it in Home Assistant (with a "
+    "privacy label); you cannot share anything. Never guess entity IDs for them."
 )
 
 _NO_MUSIC_SEARCH = (

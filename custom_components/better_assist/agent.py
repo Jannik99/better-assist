@@ -83,6 +83,7 @@ _REASONS = {
         "failed": "Fehler",
         "invalid_arguments": "unklare Angaben",
         "missing": "nicht verfügbar",
+        "outside_text": "erst nach deiner Bitte in einer neuen Nachricht, weil vorher Text von außen gelesen wurde",
     },
     "en": {
         "not_released": "not released",
@@ -93,6 +94,7 @@ _REASONS = {
         "failed": "error",
         "invalid_arguments": "unclear request",
         "missing": "not available",
+        "outside_text": "only after you ask again in a new message, because text from outside was read first",
     },
 }
 # Shown to the user (translated).
